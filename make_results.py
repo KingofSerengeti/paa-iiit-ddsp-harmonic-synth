@@ -117,7 +117,7 @@ accuracy only, not speed. SNR_dB = -20*log10(rel_l2).
 4. `torch.compile` of the default (non-angular) path fails with an Inductor error (Oct 30 run, `faithful_log.txt`); not retested.
 5. Nsight Compute: only version 2022.4.1 is installed (`/usr/lib/nsight-compute/ncu`), which does not support Blackwell.
    No DRAM / SM throughput, roofline or stall data.
-6. One GPU only (RTX 5070). Energy is board-level NVML. Validation of `ddsp_port.py` against the TensorFlow original is still pending.
+6. One GPU only (RTX 5070). Energy is board-level NVML. Validation of `ddsp_port.py` against the TensorFlow original: section 18.
 7. One control generator (`make_controls`, seed 0). The (8,64,64000) and (8,128,64000) configs use the same f0 values as (8,100,64000).
 8. `baseline_faithful_results.csv` (Oct 30) also has `faithful_angular_compile` rows; they differ from today's runs
    (e.g. (8,100,64000): 2.0093 ms then, {comp_ms} ms median now). Today's same-session rows are used for all comparisons.
@@ -226,6 +226,18 @@ one CUDA graph / 100 (no CPU launch cost). cold = after 1 s idle, warm = after 1
 - `figures/fig_bit_sweep.png`: SNR vs bits per stage
 - `figures/fig_pitch.png`: time vs fraction of active harmonics
 - `figures/fig_scaling.png`: time vs B, T and K
+
+## 18. Validation of the port against the original TensorFlow DDSP (`validate_vs_tf.py`, `validate_vs_tf64.py`)
+Original code: magenta/ddsp `ddsp/core.py` (commit {open(".ddsp_commit").read().strip()}), TensorFlow {open(".tf_version").read().strip()}, CPU.
+Inputs: make_controls, (B,K,T) = (2,100,16000). `validate_vs_tf64.py` runs core.py with every tf.float32 replaced by tf.float64.
+`tf.compat.v1.image.resize` still returns fp32, so the last two rows feed the port TF's own frequency envelope.
+```
+{open("validate_tf_log.txt").read().strip()}
+```
+Reading: given the same frequency envelope, the port reproduces the original to 2.2e-16 (fp64 rounding), with and without
+angular_cumsum. The remaining 9.5e-6 difference comes from the fp32 resize inside TF. In fp32, the original TF code (CPU) is
+about 100x further from the fp64 result than the port run with the CPU torch.cumsum; the cumsum-only rows show why: tf.cumsum (CPU)
+and torch.cumsum on the GPU have the same phase error (max 6.48 rad), while torch.cumsum on the CPU is more accurate.
 
 """
 md = md.replace("## 9. Failures, problems and caveats", NEW + "## 9. Failures, problems and caveats")

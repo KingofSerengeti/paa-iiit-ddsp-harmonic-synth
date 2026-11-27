@@ -706,6 +706,36 @@ one CUDA graph / 100 (no CPU launch cost). cold = after 1 s idle, warm = after 1
 - `figures/fig_pitch.png`: time vs fraction of active harmonics
 - `figures/fig_scaling.png`: time vs B, T and K
 
+## 18. Validation of the port against the original TensorFlow DDSP (`validate_vs_tf.py`, `validate_vs_tf64.py`)
+Original code: magenta/ddsp `ddsp/core.py` (commit 676aa9d), TensorFlow 2.21.0, CPU.
+Inputs: make_controls, (B,K,T) = (2,100,16000). `validate_vs_tf64.py` runs core.py with every tf.float32 replaced by tf.float64.
+`tf.compat.v1.image.resize` still returns fp32, so the last two rows feed the port TF's own frequency envelope.
+```
+Full harmonic_synthesis, (B,K,T) = (2,100,16000), make_controls inputs
+angular_cumsum=False
+  TF fp64   vs port fp64 : max_abs=9.541e-06  rel_L2=8.697e-06
+  TF fp32   vs port fp64 : max_abs=4.735e-02  rel_L2=1.965e-02
+  port fp32 vs port fp64 : max_abs=4.220e-04  rel_L2=1.722e-04
+angular_cumsum=True
+  TF fp64   vs port fp64 : max_abs=9.541e-06  rel_L2=8.697e-06
+  TF fp32   vs port fp64 : max_abs=6.382e-04  rel_L2=5.253e-04
+  port fp32 vs port fp64 : max_abs=5.791e-05  rel_L2=3.662e-05
+
+TF frequency-envelope dtype for fp64 input: <dtype: 'float32'>
+  angular_cumsum=False: TF fp64 vs port fp64 fed TF's frequency envelope : max_abs=2.220e-16  rel_L2=1.862e-16
+  angular_cumsum=True: TF fp64 vs port fp64 fed TF's frequency envelope : max_abs=2.220e-16  rel_L2=1.873e-16
+
+cumsum alone (phase in radians, fp32 input), vs fp64 cumsum of the same input
+  tf.cumsum    fp32 (CPU) : max_abs=6.477e+00  rel_L2=1.208e-05
+  torch.cumsum fp32 (CPU) : max_abs=7.812e-03  rel_L2=2.550e-08
+  torch.cumsum fp32 (GPU) : max_abs=6.477e+00  rel_L2=1.208e-05
+  max |phase| (rad)       : 207638.3
+```
+Reading: given the same frequency envelope, the port reproduces the original to 2.2e-16 (fp64 rounding), with and without
+angular_cumsum. The remaining 9.5e-6 difference comes from the fp32 resize inside TF. In fp32, the original TF code (CPU) is
+about 100x further from the fp64 result than the port run with the CPU torch.cumsum; the cumsum-only rows show why: tf.cumsum (CPU)
+and torch.cumsum on the GPU have the same phase error (max 6.48 rad), while torch.cumsum on the CPU is more accurate.
+
 ## 9. Failures, problems and caveats
 1. First build failed: `nvcc fatal : Unsupported gpu architecture 'compute_120'` (system nvcc 12.0). Worked around with compute_90 PTX
    + driver JIT (no software installed). Native sm_120 build not tested.
@@ -718,7 +748,7 @@ one CUDA graph / 100 (no CPU launch cost). cold = after 1 s idle, warm = after 1
 4. `torch.compile` of the default (non-angular) path fails with an Inductor error (Oct 30 run, `faithful_log.txt`); not retested.
 5. Nsight Compute: only version 2022.4.1 is installed (`/usr/lib/nsight-compute/ncu`), which does not support Blackwell.
    No DRAM / SM throughput, roofline or stall data.
-6. One GPU only (RTX 5070). Energy is board-level NVML. Validation of `ddsp_port.py` against the TensorFlow original is still pending.
+6. One GPU only (RTX 5070). Energy is board-level NVML. Validation of `ddsp_port.py` against the TensorFlow original: section 18.
 7. One control generator (`make_controls`, seed 0). The (8,64,64000) and (8,128,64000) configs use the same f0 values as (8,100,64000).
 8. `baseline_faithful_results.csv` (Oct 30) also has `faithful_angular_compile` rows; they differ from today's runs
    (e.g. (8,100,64000): 2.0093 ms then, 2.0976 ms median now). Today's same-session rows are used for all comparisons.

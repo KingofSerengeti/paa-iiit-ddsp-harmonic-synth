@@ -1,0 +1,19 @@
+Full harmonic_synthesis, (B,K,T) = (2,100,16000), make_controls inputs
+angular_cumsum=False
+  TF fp64   vs port fp64 : max_abs=9.541e-06  rel_L2=8.697e-06
+  TF fp32   vs port fp64 : max_abs=4.735e-02  rel_L2=1.965e-02
+  port fp32 vs port fp64 : max_abs=4.220e-04  rel_L2=1.722e-04
+angular_cumsum=True
+  TF fp64   vs port fp64 : max_abs=9.541e-06  rel_L2=8.697e-06
+  TF fp32   vs port fp64 : max_abs=6.382e-04  rel_L2=5.253e-04
+  port fp32 vs port fp64 : max_abs=5.791e-05  rel_L2=3.662e-05
+
+TF frequency-envelope dtype for fp64 input: <dtype: 'float32'>
+  angular_cumsum=False: TF fp64 vs port fp64 fed TF's frequency envelope : max_abs=2.220e-16  rel_L2=1.862e-16
+  angular_cumsum=True: TF fp64 vs port fp64 fed TF's frequency envelope : max_abs=2.220e-16  rel_L2=1.873e-16
+
+cumsum alone (phase in radians, fp32 input), vs fp64 cumsum of the same input
+  tf.cumsum    fp32 (CPU) : max_abs=6.477e+00  rel_L2=1.208e-05
+  torch.cumsum fp32 (CPU) : max_abs=7.812e-03  rel_L2=2.550e-08
+  torch.cumsum fp32 (GPU) : max_abs=6.477e+00  rel_L2=1.208e-05
+  max |phase| (rad)       : 207638.3
