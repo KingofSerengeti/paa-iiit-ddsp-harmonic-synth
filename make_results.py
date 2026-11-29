@@ -354,6 +354,17 @@ bwd2 vs bwd1 at (8,100,64000): GPU time {_gm('v2_bwd1', ('8','100','64000'), 'gp
 memory {_gm('v2_bwd1', ('8','100','64000'), 'peak_extra_MB'):.1f} -> {_gm('v2', ('8','100','64000'), 'peak_extra_MB'):.1f} MB.
 At (1,100,16000) the step time is mostly CPU time (GPU about 0.05 ms of about 0.2 ms: Python autograd and launches).
 """
+
+NEW += f"""
+## 22. Error over time on a 40 s clip (`error_time.py`, `error_time_results.csv`, figures/fig_error_time.png)
+(1,100,640000), make_controls. Error RMS relative to the fp64 reference RMS per 0.25 s window, in dB (lower is better).
+```
+{open("error_time_log.txt").read().strip()}
+```
+Reading: DDSP's default fp32 path drifts until its error is as large as the signal (0 dB is reached within about 5 s); the
+angular (chunked) path used by the compiled baseline drifts more slowly (-75 dB in the first second, -38 dB at the end). v1 and
+v2 do not drift: their error is set by fp32 rounding of each sample, not by accumulated phase.
+"""
 md = md.replace("## 9. Failures, problems and caveats", NEW + "## 9. Failures, problems and caveats")
 md = md.rstrip() + f"""
 9. Eval 3 runs (sections 10-16): v2 with `frame_scan="block"` (the first v2 design, one launch) grows faster than linearly with

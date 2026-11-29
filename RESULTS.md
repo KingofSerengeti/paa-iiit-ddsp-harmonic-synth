@@ -843,6 +843,20 @@ Derived (v2 vs torch.compile): (8,100,64000): step 13.5x faster, GPU time 15.4x,
 bwd2 vs bwd1 at (8,100,64000): GPU time 0.5696 -> 0.3628 ms,
 memory 16.9 -> 7.4 MB.
 At (1,100,16000) the step time is mostly CPU time (GPU about 0.05 ms of about 0.2 ms: Python autograd and launches).
+
+## 22. Error over time on a 40 s clip (`error_time.py`, `error_time_results.csv`, figures/fig_error_time.png)
+(1,100,640000), make_controls. Error RMS relative to the fp64 reference RMS per 0.25 s window, in dB (lower is better).
+```
+GPU: NVIDIA GeForce RTX 5070 | torch 2.11.0+cu128
+faithful_eager (DDSP default, fp32)      first 1 s:   -42.1 dB   last 1 s:     2.2 dB   worst window:     5.1 dB
+faithful_angular_compile (fp32)          first 1 s:   -75.2 dB   last 1 s:   -37.7 dB   worst window:   -35.8 dB
+v1 (fp64 setup)                          first 1 s:  -124.4 dB   last 1 s:  -125.7 dB   worst window:  -122.8 dB
+v2 (integer phase)                       first 1 s:  -131.5 dB   last 1 s:  -131.4 dB   worst window:  -131.2 dB
+wrote error_time_results.csv, figures/fig_error_time.png
+```
+Reading: DDSP's default fp32 path drifts until its error is as large as the signal (0 dB is reached within about 5 s); the
+angular (chunked) path used by the compiled baseline drifts more slowly (-75 dB in the first second, -38 dB at the end). v1 and
+v2 do not drift: their error is set by fp32 rounding of each sample, not by accumulated phase.
 ## 9. Failures, problems and caveats
 1. First build failed: `nvcc fatal : Unsupported gpu architecture 'compute_120'` (system nvcc 12.0). Worked around with compute_90 PTX
    + driver JIT (no software installed). Native sm_120 build not tested.
