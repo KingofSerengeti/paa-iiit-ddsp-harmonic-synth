@@ -365,6 +365,47 @@ Reading: DDSP's default fp32 path drifts until its error is as large as the sign
 angular (chunked) path used by the compiled baseline drifts more slowly (-75 dB in the first second, -38 dB at the end). v1 and
 v2 do not drift: their error is set by fp32 rounding of each sample, not by accumulated phase.
 """
+
+# 23. Original TensorFlow DDSP on the GPU
+_tf = {}
+for _f in ("tf_results.csv", "tf_results_run2.csv", "tf_results_run3.csv"):
+    for r in rows(_f):
+        _tf.setdefault((r["impl"], r["kind"], r["B"]), []).append(r)
+def _tfm(impl, kind, B, key):
+    return _st.median(float(r[key]) for r in _tf[(impl, kind, B)])
+_tfl = ["| (B,K,T) | TF mode | phase path | forward ms | forward MB | forward mJ | rel L2 err | train step ms | step MB | step mJ |",
+        "|---|---|---|---|---|---|---|---|---|---|"]
+for _B, _T in (("1", "16000"), ("8", "64000"), ("16", "64000")):
+    for _mode in ("eager", "tf_function", "xla"):
+        for _ang in ("", "_angular"):
+            _i = f"tf_{_mode}{_ang}"
+            _err = _st.median(float(r["rel_l2_err"]) for r in _tf[(_i, "forward", _B)])
+            _tfl.append(f"| ({_B},100,{_T}) | {_mode} | {'angular' if _ang else 'cumsum'} | {_tfm(_i, 'forward', _B, 'ms_call'):.3f} | "
+                        f"{_tfm(_i, 'forward', _B, 'peak_extra_MB'):.0f} | {_tfm(_i, 'forward', _B, 'energy_mJ'):.0f} | {_err:.2e} | "
+                        f"{_tfm(_i, 'train_step', _B, 'ms_call'):.3f} | {_tfm(_i, 'train_step', _B, 'peak_extra_MB'):.0f} | "
+                        f"{_tfm(_i, 'train_step', _B, 'energy_mJ'):.0f} |")
+_best_f = min(_tfm(f"tf_xla{a}", "forward", "8", "ms_call") for a in ("", "_angular"))
+_best_s = min(_tfm(f"tf_xla{a}", "train_step", "8", "ms_call") for a in ("", "_angular"))
+_v2f = float([r for r in rows("v2_summary.csv") if r["impl"] == "v2" and (r["B"], r["K"], r["T"]) == ("8", "100", "64000")][0]["ms_med"])
+_v2s = _gm("v2", ("8", "100", "64000"), "ms_median")
+_v2rel = [r for r in rows("v2_summary.csv") if r["impl"] == "v2" and (r["B"], r["K"], r["T"]) == ("8", "100", "64000")][0]["rel_l2_err"]
+NEW += f"""
+## 23. The original TensorFlow DDSP on the GPU (`tf_bench.py`, `tf_results*.csv`, three runs)
+magenta/ddsp `core.harmonic_synthesis` (commit {open(".ddsp_commit").read().strip()}), TensorFlow 2.21 GPU, eager / tf.function /
+tf.function(jit_compile=True) = XLA, default cumsum and angular_cumsum paths; forward call and training step (tf.GradientTape,
+gradients w.r.t. all three inputs). TF 2.21 has no precompiled sm_120 kernels (driver JIT from PTX); XLA needs ptxas from
+CUDA 12.8 (with nvcc 12.0's ptxas it failed with InternalError on every call). ms = median of 30 single calls, each
+synchronised by copying a scalar to the host (wall time; the PyTorch tables use CUDA events). Medians of 3 runs.
+{chr(10).join(_tfl)}
+
+At (8,100,64000): fastest TF forward (XLA) {_best_f:.3f} ms vs v2 {_v2f:.4f} ms ({_best_f / _v2f:.0f}x); fastest TF training step (XLA)
+{_best_s:.3f} ms vs v2 {_v2s:.4f} ms ({_best_s / _v2s:.1f}x). XLA is the only TF mode close to torch.compile (2.10 ms forward,
+5.63 ms step, sections 10 and 21).
+Accuracy: TF's default cumsum path on the GPU is much more accurate than the PyTorch port's default path on the GPU (rel L2
+2.75e-03 vs 2.975e-01 at (8,100,64000), baseline_faithful_results.csv), so TF's GPU cumsum accumulates differently from
+torch.cumsum on the GPU (section 18: tf.cumsum on the CPU had the same phase error as torch.cumsum on the GPU). The angular
+path is more accurate in both. TF modes range from 2.57e-04 (eager, angular) to 3.20e-03 rel L2 at this config; v2: {_v2rel}.
+"""
 md = md.replace("## 9. Failures, problems and caveats", NEW + "## 9. Failures, problems and caveats")
 md = md.rstrip() + f"""
 9. Eval 3 runs (sections 10-16): v2 with `frame_scan="block"` (the first v2 design, one launch) grows faster than linearly with

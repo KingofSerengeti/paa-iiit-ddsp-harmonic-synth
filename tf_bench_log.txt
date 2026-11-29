@@ -1,0 +1,45 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795956414.006019   41261 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795956414.550635   41261 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+W0000 00:00:1795956414.942143   41261 gpu_device.cc:2459] TensorFlow was not built with CUDA kernel binaries compatible with compute capability 12.0a. CUDA kernels will be jit-compiled from PTX, which could take 30 minutes or longer.
+W0000 00:00:1795956414.949100   41261 gpu_device.cc:2459] TensorFlow was not built with CUDA kernel binaries compatible with compute capability 12.0a. CUDA kernels will be jit-compiled from PTX, which could take 30 minutes or longer.
+TF 2.21.0 [PhysicalDevice(name='/physical_device:GPU:0', device_type='GPU')] | GPU NVIDIA GeForce RTX 5070
+{'impl': 'tf_eager', 'kind': 'forward', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 3.4934, 'ms_loop': 3.31, 'peak_extra_MB': 49.3, 'energy_mJ': 197.252, 'first_call_s': 0.83, 'max_abs_err_vs_fp64': '8.703e-04', 'rel_l2_err': '4.681e-04'}
+{'impl': 'tf_eager', 'kind': 'train_step', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 6.0113, 'ms_loop': 5.8843, 'peak_extra_MB': 130.2, 'energy_mJ': 356.089, 'first_call_s': 0.33}
+{'impl': 'tf_tf_function', 'kind': 'forward', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 0.4306, 'ms_loop': 0.3092, 'peak_extra_MB': 32.3, 'energy_mJ': 56.479, 'first_call_s': 0.45, 'max_abs_err_vs_fp64': '1.156e-03', 'rel_l2_err': '5.539e-04'}
+{'impl': 'tf_tf_function', 'kind': 'train_step', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 0.8481, 'ms_loop': 0.7164, 'peak_extra_MB': 56.9, 'energy_mJ': 125.939, 'first_call_s': 0.12}
+{'impl': 'tf_xla', 'kind': 'forward', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 0.1881, 'ms_loop': 0.0939, 'peak_extra_MB': 12.9, 'energy_mJ': 11.489, 'first_call_s': 0.48, 'max_abs_err_vs_fp64': '8.942e-04', 'rel_l2_err': '4.098e-04'}
+{'impl': 'tf_xla', 'kind': 'train_step', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 0.3092, 'ms_loop': 0.1442, 'peak_extra_MB': 25.1, 'energy_mJ': 30.534, 'first_call_s': 1.04}
+{'impl': 'tf_eager_angular', 'kind': 'forward', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 4.1589, 'ms_loop': 3.9346, 'peak_extra_MB': 49.4, 'energy_mJ': 222.756, 'first_call_s': 0.36, 'max_abs_err_vs_fp64': '5.779e-05', 'rel_l2_err': '7.454e-05'}
+{'impl': 'tf_eager_angular', 'kind': 'train_step', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 7.2735, 'ms_loop': 7.7372, 'peak_extra_MB': 148.2, 'energy_mJ': 464.682, 'first_call_s': 0.03}
+{'impl': 'tf_tf_function_angular', 'kind': 'forward', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 0.437, 'ms_loop': 0.3185, 'peak_extra_MB': 42.4, 'energy_mJ': 63.837, 'first_call_s': 0.1, 'max_abs_err_vs_fp64': '5.753e-04', 'rel_l2_err': '2.752e-04'}
+{'impl': 'tf_tf_function_angular', 'kind': 'train_step', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 0.8493, 'ms_loop': 0.73, 'peak_extra_MB': 42.2, 'energy_mJ': 142.094, 'first_call_s': 0.15}
+{'impl': 'tf_xla_angular', 'kind': 'forward', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 0.187, 'ms_loop': 0.0926, 'peak_extra_MB': 12.8, 'energy_mJ': 12.649, 'first_call_s': 0.47, 'max_abs_err_vs_fp64': '5.987e-04', 'rel_l2_err': '2.838e-04'}
+{'impl': 'tf_xla_angular', 'kind': 'train_step', 'B': 1, 'K': 100, 'T': 16000, 'ms_call': 0.3012, 'ms_loop': 0.1555, 'peak_extra_MB': 25.1, 'energy_mJ': 35.761, 'first_call_s': 0.7}
+{'impl': 'tf_eager', 'kind': 'forward', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 20.305, 'ms_loop': 25.6936, 'peak_extra_MB': 1424.5, 'energy_mJ': 3324.5, 'first_call_s': 0.68, 'max_abs_err_vs_fp64': '1.268e-02', 'rel_l2_err': '2.746e-03'}
+{'impl': 'tf_eager', 'kind': 'train_step', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 49.2572, 'ms_loop': 55.9243, 'peak_extra_MB': 3968.5, 'energy_mJ': 7978.15, 'first_call_s': 0.06}
+{'impl': 'tf_tf_function', 'kind': 'forward', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 16.8327, 'ms_loop': 16.3232, 'peak_extra_MB': 1027.7, 'energy_mJ': 2926.033, 'first_call_s': 0.12, 'max_abs_err_vs_fp64': '1.549e-02', 'rel_l2_err': '3.198e-03'}
+{'impl': 'tf_tf_function', 'kind': 'train_step', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 38.2339, 'ms_loop': 37.7462, 'peak_extra_MB': 1426.4, 'energy_mJ': 6683.077, 'first_call_s': 0.26}
+{'impl': 'tf_xla', 'kind': 'forward', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 2.8024, 'ms_loop': 2.566, 'peak_extra_MB': 408.2, 'energy_mJ': 591.362, 'first_call_s': 0.54, 'max_abs_err_vs_fp64': '8.277e-03', 'rel_l2_err': '2.145e-03'}
+{'impl': 'tf_xla', 'kind': 'train_step', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 6.2236, 'ms_loop': 5.9873, 'peak_extra_MB': 800.5, 'energy_mJ': 1457.144, 'first_call_s': 0.82}
+{'impl': 'tf_eager_angular', 'kind': 'forward', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 22.1936, 'ms_loop': 28.9821, 'peak_extra_MB': 1430.3, 'energy_mJ': 3934.353, 'first_call_s': 0.02, 'max_abs_err_vs_fp64': '2.680e-03', 'rel_l2_err': '2.569e-04'}
+{'impl': 'tf_eager_angular', 'kind': 'train_step', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 54.1028, 'ms_loop': 60.1414, 'peak_extra_MB': 4555.5, 'energy_mJ': 9124.05, 'first_call_s': 0.06}
+{'impl': 'tf_tf_function_angular', 'kind': 'forward', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 17.8937, 'ms_loop': 17.4061, 'peak_extra_MB': 1027.9, 'energy_mJ': 3194.93, 'first_call_s': 0.09, 'max_abs_err_vs_fp64': '3.491e-03', 'rel_l2_err': '1.189e-03'}
+{'impl': 'tf_tf_function_angular', 'kind': 'train_step', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 40.2605, 'ms_loop': 39.7753, 'peak_extra_MB': 1232.4, 'energy_mJ': 7106.64, 'first_call_s': 0.2}
+{'impl': 'tf_xla_angular', 'kind': 'forward', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 2.3372, 'ms_loop': 2.12, 'peak_extra_MB': 408.5, 'energy_mJ': 485.983, 'first_call_s': 0.49, 'max_abs_err_vs_fp64': '3.454e-03', 'rel_l2_err': '1.168e-03'}
+{'impl': 'tf_xla_angular', 'kind': 'train_step', 'B': 8, 'K': 100, 'T': 64000, 'ms_call': 7.621, 'ms_loop': 7.3744, 'peak_extra_MB': 789.6, 'energy_mJ': 1587.4, 'first_call_s': 0.78}
+{'impl': 'tf_eager', 'kind': 'forward', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 39.0145, 'ms_loop': 45.5631, 'peak_extra_MB': 2848.9, 'energy_mJ': 6414.952, 'first_call_s': 0.04, 'max_abs_err_vs_fp64': '1.626e-02', 'rel_l2_err': '2.613e-03'}
+{'impl': 'tf_eager', 'kind': 'train_step', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 94.9939, 'ms_loop': 101.334, 'peak_extra_MB': 7980.2, 'energy_mJ': 16654.4, 'first_call_s': 0.11}
+{'impl': 'tf_tf_function', 'kind': 'forward', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 33.3922, 'ms_loop': 32.865, 'peak_extra_MB': 2055.5, 'energy_mJ': 6135.0, 'first_call_s': 0.21, 'max_abs_err_vs_fp64': '1.858e-02', 'rel_l2_err': '2.967e-03'}
+{'impl': 'tf_tf_function', 'kind': 'train_step', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 76.5333, 'ms_loop': 75.9188, 'peak_extra_MB': 2848.9, 'energy_mJ': 14444.6, 'first_call_s': 0.42}
+{'impl': 'tf_xla', 'kind': 'forward', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 5.416, 'ms_loop': 5.1931, 'peak_extra_MB': 816.5, 'energy_mJ': 1235.281, 'first_call_s': 0.58, 'max_abs_err_vs_fp64': '7.302e-03', 'rel_l2_err': '1.926e-03'}
+{'impl': 'tf_xla', 'kind': 'train_step', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 12.1818, 'ms_loop': 11.7707, 'peak_extra_MB': 1598.6, 'energy_mJ': 2938.476, 'first_call_s': 0.92}
+{'impl': 'tf_eager_angular', 'kind': 'forward', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 41.3808, 'ms_loop': 47.731, 'peak_extra_MB': 2855.0, 'energy_mJ': 7296.95, 'first_call_s': 0.04, 'max_abs_err_vs_fp64': '8.577e-04', 'rel_l2_err': '2.724e-04'}
+{'impl': 'tf_eager_angular', 'kind': 'train_step', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 103.4412, 'ms_loop': 110.0421, 'peak_extra_MB': 9165.7, 'energy_mJ': 18481.85, 'first_call_s': 0.11}
+{'impl': 'tf_tf_function_angular', 'kind': 'forward', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 35.3969, 'ms_loop': 34.8619, 'peak_extra_MB': 2055.9, 'energy_mJ': 6690.929, 'first_call_s': 0.13, 'max_abs_err_vs_fp64': '3.535e-03', 'rel_l2_err': '1.131e-03'}
+{'impl': 'tf_tf_function_angular', 'kind': 'train_step', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 80.415, 'ms_loop': 79.9187, 'peak_extra_MB': 2458.7, 'energy_mJ': 14732.35, 'first_call_s': 0.28}
+{'impl': 'tf_xla_angular', 'kind': 'forward', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 4.5608, 'ms_loop': 4.2816, 'peak_extra_MB': 817.0, 'energy_mJ': 976.412, 'first_call_s': 0.52, 'max_abs_err_vs_fp64': '4.041e-03', 'rel_l2_err': '1.129e-03'}
+{'impl': 'tf_xla_angular', 'kind': 'train_step', 'B': 16, 'K': 100, 'T': 64000, 'ms_call': 14.7817, 'ms_loop': 14.5079, 'peak_extra_MB': 1576.7, 'energy_mJ': 3180.897, 'first_call_s': 0.86}
+wrote tf_results.csv
+exit 0

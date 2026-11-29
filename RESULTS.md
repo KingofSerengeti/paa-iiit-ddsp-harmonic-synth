@@ -857,6 +857,41 @@ wrote error_time_results.csv, figures/fig_error_time.png
 Reading: DDSP's default fp32 path drifts until its error is as large as the signal (first window at or above 0 dB: 6.1 s); the
 angular (chunked) path used by the compiled baseline drifts more slowly (-75 dB in the first second, -38 dB at the end). v1 and
 v2 do not drift: their error is set by fp32 rounding of each sample, not by accumulated phase.
+
+## 23. The original TensorFlow DDSP on the GPU (`tf_bench.py`, `tf_results*.csv`, three runs)
+magenta/ddsp `core.harmonic_synthesis` (commit 676aa9d), TensorFlow 2.21 GPU, eager / tf.function /
+tf.function(jit_compile=True) = XLA, default cumsum and angular_cumsum paths; forward call and training step (tf.GradientTape,
+gradients w.r.t. all three inputs). TF 2.21 has no precompiled sm_120 kernels (driver JIT from PTX); XLA needs ptxas from
+CUDA 12.8 (with nvcc 12.0's ptxas it failed with InternalError on every call). ms = median of 30 single calls, each
+synchronised by copying a scalar to the host (wall time; the PyTorch tables use CUDA events). Medians of 3 runs.
+| (B,K,T) | TF mode | phase path | forward ms | forward MB | forward mJ | rel L2 err | train step ms | step MB | step mJ |
+|---|---|---|---|---|---|---|---|---|---|
+| (1,100,16000) | eager | cumsum | 3.493 | 49 | 207 | 4.68e-04 | 5.961 | 130 | 384 |
+| (1,100,16000) | eager | angular | 4.042 | 49 | 246 | 7.45e-05 | 7.349 | 148 | 505 |
+| (1,100,16000) | tf_function | cumsum | 0.431 | 32 | 59 | 5.54e-04 | 0.848 | 57 | 134 |
+| (1,100,16000) | tf_function | angular | 0.437 | 38 | 64 | 2.75e-04 | 0.849 | 43 | 145 |
+| (1,100,16000) | xla | cumsum | 0.189 | 13 | 13 | 4.10e-04 | 0.279 | 25 | 32 |
+| (1,100,16000) | xla | angular | 0.193 | 13 | 13 | 2.84e-04 | 0.302 | 25 | 36 |
+| (8,100,64000) | eager | cumsum | 20.305 | 1424 | 3485 | 2.75e-03 | 49.576 | 3968 | 8343 |
+| (8,100,64000) | eager | angular | 22.089 | 1430 | 3855 | 2.57e-04 | 54.400 | 4556 | 9182 |
+| (8,100,64000) | tf_function | cumsum | 16.829 | 1028 | 2988 | 3.20e-03 | 38.233 | 1426 | 6782 |
+| (8,100,64000) | tf_function | angular | 17.921 | 1028 | 3257 | 1.19e-03 | 40.301 | 1231 | 7217 |
+| (8,100,64000) | xla | cumsum | 2.932 | 408 | 608 | 2.15e-03 | 6.334 | 800 | 1490 |
+| (8,100,64000) | xla | angular | 2.363 | 408 | 489 | 1.17e-03 | 7.831 | 790 | 1593 |
+| (16,100,64000) | eager | cumsum | 39.014 | 2849 | 6921 | 2.61e-03 | 94.994 | 7980 | 16543 |
+| (16,100,64000) | eager | angular | 41.248 | 2855 | 7297 | 2.72e-04 | 104.712 | 9166 | 18301 |
+| (16,100,64000) | tf_function | cumsum | 33.392 | 2056 | 6135 | 2.97e-03 | 76.375 | 2849 | 13732 |
+| (16,100,64000) | tf_function | angular | 35.433 | 2056 | 6683 | 1.13e-03 | 80.415 | 2463 | 14732 |
+| (16,100,64000) | xla | cumsum | 5.547 | 816 | 1229 | 1.93e-03 | 12.128 | 1599 | 2930 |
+| (16,100,64000) | xla | angular | 4.640 | 817 | 978 | 1.13e-03 | 14.865 | 1577 | 3181 |
+
+At (8,100,64000): fastest TF forward (XLA) 2.363 ms vs v2 0.0785 ms (30x); fastest TF training step (XLA)
+6.334 ms vs v2 0.4175 ms (15.2x). XLA is the only TF mode close to torch.compile (2.10 ms forward,
+5.63 ms step, sections 10 and 21).
+Accuracy: TF's default cumsum path on the GPU is much more accurate than the PyTorch port's default path on the GPU (rel L2
+2.75e-03 vs 2.975e-01 at (8,100,64000), baseline_faithful_results.csv), so TF's GPU cumsum accumulates differently from
+torch.cumsum on the GPU (section 18: tf.cumsum on the CPU had the same phase error as torch.cumsum on the GPU). The angular
+path is more accurate in both. TF modes range from 2.57e-04 (eager, angular) to 3.20e-03 rel L2 at this config; v2: 2.661e-07.
 ## 9. Failures, problems and caveats
 1. First build failed: `nvcc fatal : Unsupported gpu architecture 'compute_120'` (system nvcc 12.0). Worked around with compute_90 PTX
    + driver JIT (no software installed). Native sm_120 build not tested.
