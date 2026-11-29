@@ -705,6 +705,8 @@ one CUDA graph / 100 (no CPU launch cost). cold = after 1 s idle, warm = after 1
 - `figures/fig_bit_sweep.png`: SNR vs bits per stage
 - `figures/fig_pitch.png`: time vs fraction of active harmonics
 - `figures/fig_scaling.png`: time vs B, T and K
+- `figures/fig_error_time.png`: error vs time along a 40 s clip (`error_time.py`, `error_time_results.csv`)
+- `figures/fig_training.png`: training step time and memory (section 21.2)
 
 ## 18. Validation of the port against the original TensorFlow DDSP (`validate_vs_tf.py`, `validate_vs_tf64.py`)
 Original code: magenta/ddsp `ddsp/core.py` (commit 676aa9d), TensorFlow 2.21.0, CPU.

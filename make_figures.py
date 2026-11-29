@@ -122,4 +122,28 @@ ax.set_ylabel("ms per call"); ax.set_ylim(bottom=0)
 ax.set_title(f"Pitch sweep, (8,100,64000); torch.compile: {min(comp):.2f}-{max(comp):.2f} ms at every pitch", fontsize=11)
 ax.legend(fontsize=9)
 fig.savefig("figures/fig_pitch.png"); plt.close(fig)
+
+# 6. Training step (forward + backward), median of 3 runs
+gfiles = ("grad_results.csv", "grad_results_run2.csv", "grad_results_run3.csv")
+def gmed(impl, B, key):
+    return statistics.median(float(r[key]) for f in gfiles for r in rows(f) if r["impl"] == impl and r["B"] == B and r["T"] == "64000")
+fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), gridspec_kw={"wspace": 0.28})
+impls = [("faithful_angular_eager", "DDSP port, eager", "eager"), ("faithful_angular_compile", "torch.compile", "compile"),
+         ("v2", "fused v2 (forward + backward kernels)", "v2")]
+Bs = ["8", "16", "32"]
+for ax, key, lab in [(axes[0], "ms_median", "ms per training step (log scale)"), (axes[1], "peak_extra_MB", "extra GPU memory, MB (log scale)")]:
+    wdt = 0.26
+    for i, (impl, name, col) in enumerate(impls):
+        vals = [gmed(impl, B, key) for B in Bs]
+        xs = [x + (i - 1) * wdt for x in range(len(Bs))]
+        ax.bar(xs, vals, width=wdt * 0.92, color=C[col], label=name)
+        for x, v in zip(xs, vals):
+            ax.text(x, v * 1.12, f"{v:.2f}" if key == "ms_median" else f"{v:.0f}" if v >= 10 else f"{v:.1f}",
+                    ha="center", va="bottom", fontsize=8, color=C["ink"])
+    ax.set_yscale("log"); ax.set_ylabel(lab); ax.set_xticks(range(len(Bs)))
+    ax.set_xticklabels([f"batch {B}" for B in Bs]); ax.set_ylim(top=ax.get_ylim()[1] * 3)
+    ax.grid(axis="x", visible=False)
+fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=9, bbox_to_anchor=(0.5, -0.04))
+fig.suptitle("Training step (forward + backward), 100 harmonics, 4 s clips; median of 3 runs", fontsize=12)
+fig.savefig("figures/fig_training.png"); plt.close(fig)
 print("wrote", sorted(os.listdir("figures")))
