@@ -361,7 +361,7 @@ NEW += f"""
 ```
 {open("error_time_log.txt").read().strip()}
 ```
-Reading: DDSP's default fp32 path drifts until its error is as large as the signal (0 dB is reached within about 5 s); the
+Reading: DDSP's default fp32 path drifts until its error is as large as the signal (first window at or above 0 dB: 6.1 s); the
 angular (chunked) path used by the compiled baseline drifts more slowly (-75 dB in the first second, -38 dB at the end). v1 and
 v2 do not drift: their error is set by fp32 rounding of each sample, not by accumulated phase.
 """

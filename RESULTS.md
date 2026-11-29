@@ -854,7 +854,7 @@ v1 (fp64 setup)                          first 1 s:  -124.4 dB   last 1 s:  -125
 v2 (integer phase)                       first 1 s:  -131.5 dB   last 1 s:  -131.4 dB   worst window:  -131.2 dB
 wrote error_time_results.csv, figures/fig_error_time.png
 ```
-Reading: DDSP's default fp32 path drifts until its error is as large as the signal (0 dB is reached within about 5 s); the
+Reading: DDSP's default fp32 path drifts until its error is as large as the signal (first window at or above 0 dB: 6.1 s); the
 angular (chunked) path used by the compiled baseline drifts more slowly (-75 dB in the first second, -38 dB at the end). v1 and
 v2 do not drift: their error is set by fp32 rounding of each sample, not by accumulated phase.
 ## 9. Failures, problems and caveats
