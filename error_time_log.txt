@@ -1,0 +1,6 @@
+GPU: NVIDIA GeForce RTX 5070 | torch 2.11.0+cu128
+faithful_eager (DDSP default, fp32)      first 1 s:   -42.1 dB   last 1 s:     2.2 dB   worst window:     5.1 dB
+faithful_angular_compile (fp32)          first 1 s:   -75.2 dB   last 1 s:   -37.7 dB   worst window:   -35.8 dB
+v1 (fp64 setup)                          first 1 s:  -124.4 dB   last 1 s:  -125.7 dB   worst window:  -122.8 dB
+v2 (integer phase)                       first 1 s:  -131.5 dB   last 1 s:  -131.4 dB   worst window:  -131.2 dB
+wrote error_time_results.csv, figures/fig_error_time.png
