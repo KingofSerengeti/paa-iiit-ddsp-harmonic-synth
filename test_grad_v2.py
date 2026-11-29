@@ -3,6 +3,7 @@ Reference: autograd through ddsp_port.harmonic_synthesis in fp64. Loss L = sum(y
 are vector-Jacobian products dL/df0, dL/damp, dL/ddist. (torch.autograd.gradcheck needs fp64 inputs; the kernel is fp32, so
 the fp64 port's autograd is used as the reference instead.)
 Pass criterion (chosen before running): for each input, rel_l2 < 1e-5 and max_abs < 1e-5 * max|reference gradient|.
+v2 and v2 fast-sin use backward version 2 (default); v2 bwd1 is the first version.
 Also reported: the fp32 port with angular cumsum (the compiled baseline's maths) under the same criterion.
 Run:  python test_grad_v2.py 2>&1 | tee test_grad_v2_log.txt"""
 import torch
@@ -33,6 +34,7 @@ def ref_grads(f0, amp, dist, T, sr, G):
 IMPLS = {
     "v2": lambda T, sr: (lambda a, b, c: fused_v2_synthesis_grad(a, b, c, T, sr)),
     "v2 fast-sin": lambda T, sr: (lambda a, b, c: fused_v2_synthesis_grad(a, b, c, T, sr, fast_sin=True)),
+    "v2 bwd1": lambda T, sr: (lambda a, b, c: fused_v2_synthesis_grad(a, b, c, T, sr, bwd=1)),
     "angular fp32": lambda T, sr: (lambda a, b, c: harmonic_synthesis(a, b, c, T, sr, "window", True)),
 }
 summary = {n: [] for n in IMPLS}

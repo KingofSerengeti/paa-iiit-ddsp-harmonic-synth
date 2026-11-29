@@ -1,20 +1,24 @@
 /home/kk-test/paa-env/lib/python3.12/site-packages/torch/profiler/profiler.py:224: UserWarning: Warning: Profiler clears events at the end of each cycle.Only events from the current cycle will be reported.To keep events across cycles, set acc_events=True.
   _warn_once(
 GPU: NVIDIA GeForce RTX 5070 | torch 2.11.0+cu128
-{'impl': 'faithful_angular_eager', 'B': 1, 'K': 100, 'T': 16000, 'ms_median': 0.7805, 'ms_std': 0.0633, 'ms_loop': 2.1598, 'gpu_ms': 0.6723, 'peak_extra_MB': 45.0, 'energy_mJ': 98.747, 'energy_std': 3.688}
-{'impl': 'faithful_angular_compile', 'B': 1, 'K': 100, 'T': 16000, 'ms_median': 0.4343, 'ms_std': 0.096, 'ms_loop': 0.4884, 'gpu_ms': 0.2567, 'peak_extra_MB': 19.2, 'energy_mJ': 47.574, 'energy_std': 3.316}
-{'impl': 'v2', 'B': 1, 'K': 100, 'T': 16000, 'ms_median': 0.3018, 'ms_std': 0.0088, 'ms_loop': 1.0013, 'gpu_ms': 0.0551, 'peak_extra_MB': 0.5, 'energy_mJ': 12.503, 'energy_std': 0.877}
-{'impl': 'v2_fastsin', 'B': 1, 'K': 100, 'T': 16000, 'ms_median': 0.5658, 'ms_std': 0.2471, 'ms_loop': 1.4817, 'gpu_ms': 0.0516, 'peak_extra_MB': 0.5, 'energy_mJ': 11.684, 'energy_std': 2.097}
-{'impl': 'faithful_angular_eager', 'B': 8, 'K': 100, 'T': 64000, 'ms_median': 26.5866, 'ms_std': 0.1677, 'ms_loop': 26.5486, 'gpu_ms': 26.6278, 'peak_extra_MB': 1430.4, 'energy_mJ': 4570.93, 'energy_std': 182.591}
-{'impl': 'faithful_angular_compile', 'B': 8, 'K': 100, 'T': 64000, 'ms_median': 5.6393, 'ms_std': 0.0677, 'ms_loop': 5.588, 'gpu_ms': 5.619, 'peak_extra_MB': 605.7, 'energy_mJ': 1321.195, 'energy_std': 20.105}
-{'impl': 'v2', 'B': 8, 'K': 100, 'T': 64000, 'ms_median': 0.606, 'ms_std': 0.0445, 'ms_loop': 0.909, 'gpu_ms': 0.5701, 'peak_extra_MB': 16.9, 'energy_mJ': 93.744, 'energy_std': 0.899}
-{'impl': 'v2_fastsin', 'B': 8, 'K': 100, 'T': 64000, 'ms_median': 0.5051, 'ms_std': 0.0323, 'ms_loop': 0.8741, 'gpu_ms': 0.4764, 'peak_extra_MB': 16.9, 'energy_mJ': 71.894, 'energy_std': 2.974}
-{'impl': 'faithful_angular_eager', 'B': 16, 'K': 100, 'T': 64000, 'ms_median': 53.2981, 'ms_std': 0.2242, 'ms_loop': 53.1698, 'gpu_ms': 53.3533, 'peak_extra_MB': 2849.6, 'energy_mJ': 9394.4, 'energy_std': 365.565}
-{'impl': 'faithful_angular_compile', 'B': 16, 'K': 100, 'T': 64000, 'ms_median': 11.422, 'ms_std': 0.1158, 'ms_loop': 11.3884, 'gpu_ms': 11.1858, 'peak_extra_MB': 1206.3, 'energy_mJ': 2620.085, 'energy_std': 75.089}
-{'impl': 'v2', 'B': 16, 'K': 100, 'T': 64000, 'ms_median': 1.0525, 'ms_std': 0.0515, 'ms_loop': 1.0385, 'gpu_ms': 1.0087, 'peak_extra_MB': 33.8, 'energy_mJ': 199.568, 'energy_std': 8.015}
-{'impl': 'v2_fastsin', 'B': 16, 'K': 100, 'T': 64000, 'ms_median': 0.8079, 'ms_std': 0.0541, 'ms_loop': 1.231, 'gpu_ms': 0.7774, 'peak_extra_MB': 33.8, 'energy_mJ': 148.616, 'energy_std': 4.972}
-{'impl': 'faithful_angular_eager', 'B': 32, 'K': 100, 'T': 64000, 'ms_median': 106.5272, 'ms_std': 0.2644, 'ms_loop': 106.4862, 'gpu_ms': 106.7388, 'peak_extra_MB': 5703.0, 'energy_mJ': 18797.8, 'energy_std': 560.809}
-{'impl': 'faithful_angular_compile', 'B': 32, 'K': 100, 'T': 64000, 'ms_median': 23.0128, 'ms_std': 0.119, 'ms_loop': 22.6818, 'gpu_ms': 21.95, 'peak_extra_MB': 2413.8, 'energy_mJ': 5487.521, 'energy_std': 208.597}
-{'impl': 'v2', 'B': 32, 'K': 100, 'T': 64000, 'ms_median': 1.8643, 'ms_std': 0.0127, 'ms_loop': 1.8204, 'gpu_ms': 1.7965, 'peak_extra_MB': 67.9, 'energy_mJ': 389.475, 'energy_std': 16.047}
-{'impl': 'v2_fastsin', 'B': 32, 'K': 100, 'T': 64000, 'ms_median': 1.4924, 'ms_std': 0.0302, 'ms_loop': 1.5084, 'gpu_ms': 1.4058, 'peak_extra_MB': 67.9, 'energy_mJ': 291.238, 'energy_std': 14.178}
+{'impl': 'faithful_angular_eager', 'B': 1, 'K': 100, 'T': 16000, 'ms_median': 0.7586, 'ms_std': 0.0447, 'ms_loop': 2.3529, 'gpu_ms': 0.6702, 'peak_extra_MB': 45.0, 'energy_mJ': 88.212, 'energy_std': 3.73}
+{'impl': 'faithful_angular_compile', 'B': 1, 'K': 100, 'T': 16000, 'ms_median': 0.5344, 'ms_std': 0.0465, 'ms_loop': 1.5792, 'gpu_ms': 0.2556, 'peak_extra_MB': 19.2, 'energy_mJ': 43.257, 'energy_std': 2.852}
+{'impl': 'v2', 'B': 1, 'K': 100, 'T': 16000, 'ms_median': 0.1896, 'ms_std': 0.0047, 'ms_loop': 0.5875, 'gpu_ms': 0.0454, 'peak_extra_MB': 0.2, 'energy_mJ': 9.44, 'energy_std': 0.342}
+{'impl': 'v2_fastsin', 'B': 1, 'K': 100, 'T': 16000, 'ms_median': 0.1916, 'ms_std': 0.0055, 'ms_loop': 0.9716, 'gpu_ms': 0.0427, 'peak_extra_MB': 0.2, 'energy_mJ': 9.453, 'energy_std': 0.735}
+{'impl': 'v2_bwd1', 'B': 1, 'K': 100, 'T': 16000, 'ms_median': 0.2098, 'ms_std': 0.064, 'ms_loop': 0.27, 'gpu_ms': 0.0543, 'peak_extra_MB': 0.5, 'energy_mJ': 12.654, 'energy_std': 1.214}
+{'impl': 'faithful_angular_eager', 'B': 8, 'K': 100, 'T': 64000, 'ms_median': 26.469, 'ms_std': 0.0273, 'ms_loop': 26.3825, 'gpu_ms': 26.4429, 'peak_extra_MB': 1430.4, 'energy_mJ': 4292.497, 'energy_std': 119.436}
+{'impl': 'faithful_angular_compile', 'B': 8, 'K': 100, 'T': 64000, 'ms_median': 5.6455, 'ms_std': 0.0167, 'ms_loop': 5.5625, 'gpu_ms': 5.5722, 'peak_extra_MB': 605.7, 'energy_mJ': 1249.631, 'energy_std': 57.518}
+{'impl': 'v2', 'B': 8, 'K': 100, 'T': 64000, 'ms_median': 0.4351, 'ms_std': 0.0044, 'ms_loop': 0.3761, 'gpu_ms': 0.3627, 'peak_extra_MB': 7.4, 'energy_mJ': 66.757, 'energy_std': 3.034}
+{'impl': 'v2_fastsin', 'B': 8, 'K': 100, 'T': 64000, 'ms_median': 0.381, 'ms_std': 0.0058, 'ms_loop': 0.3207, 'gpu_ms': 0.3072, 'peak_extra_MB': 7.4, 'energy_mJ': 49.563, 'energy_std': 2.508}
+{'impl': 'v2_bwd1', 'B': 8, 'K': 100, 'T': 64000, 'ms_median': 0.6197, 'ms_std': 0.008, 'ms_loop': 1.0645, 'gpu_ms': 0.5671, 'peak_extra_MB': 16.9, 'energy_mJ': 92.916, 'energy_std': 2.586}
+{'impl': 'faithful_angular_eager', 'B': 16, 'K': 100, 'T': 64000, 'ms_median': 52.9199, 'ms_std': 0.0535, 'ms_loop': 52.8454, 'gpu_ms': 52.9973, 'peak_extra_MB': 2849.6, 'energy_mJ': 8868.733, 'energy_std': 295.893}
+{'impl': 'faithful_angular_compile', 'B': 16, 'K': 100, 'T': 64000, 'ms_median': 11.348, 'ms_std': 0.015, 'ms_loop': 11.2979, 'gpu_ms': 11.1075, 'peak_extra_MB': 1206.3, 'energy_mJ': 2579.086, 'energy_std': 62.739}
+{'impl': 'v2', 'B': 16, 'K': 100, 'T': 64000, 'ms_median': 0.7421, 'ms_std': 0.0039, 'ms_loop': 0.8585, 'gpu_ms': 0.6969, 'peak_extra_MB': 14.7, 'energy_mJ': 140.438, 'energy_std': 4.915}
+{'impl': 'v2_fastsin', 'B': 16, 'K': 100, 'T': 64000, 'ms_median': 0.6105, 'ms_std': 0.0134, 'ms_loop': 0.5833, 'gpu_ms': 0.5732, 'peak_extra_MB': 14.7, 'energy_mJ': 104.61, 'energy_std': 4.199}
+{'impl': 'v2_bwd1', 'B': 16, 'K': 100, 'T': 64000, 'ms_median': 1.0305, 'ms_std': 0.0038, 'ms_loop': 1.2311, 'gpu_ms': 0.9826, 'peak_extra_MB': 33.8, 'energy_mJ': 188.415, 'energy_std': 2.881}
+{'impl': 'faithful_angular_eager', 'B': 32, 'K': 100, 'T': 64000, 'ms_median': 105.8116, 'ms_std': 0.0789, 'ms_loop': 105.8179, 'gpu_ms': 106.0477, 'peak_extra_MB': 5703.0, 'energy_mJ': 18257.3, 'energy_std': 562.211}
+{'impl': 'faithful_angular_compile', 'B': 32, 'K': 100, 'T': 64000, 'ms_median': 22.669, 'ms_std': 0.0231, 'ms_loop': 22.6019, 'gpu_ms': 21.9002, 'peak_extra_MB': 2413.8, 'energy_mJ': 5186.114, 'energy_std': 139.825}
+{'impl': 'v2', 'B': 32, 'K': 100, 'T': 64000, 'ms_median': 1.397, 'ms_std': 0.0095, 'ms_loop': 1.3689, 'gpu_ms': 1.3438, 'peak_extra_MB': 29.4, 'energy_mJ': 274.952, 'energy_std': 3.894}
+{'impl': 'v2_fastsin', 'B': 32, 'K': 100, 'T': 64000, 'ms_median': 1.1448, 'ms_std': 0.0187, 'ms_loop': 1.1848, 'gpu_ms': 1.1056, 'peak_extra_MB': 29.4, 'energy_mJ': 207.983, 'energy_std': 5.377}
+{'impl': 'v2_bwd1', 'B': 32, 'K': 100, 'T': 64000, 'ms_median': 1.8425, 'ms_std': 0.0124, 'ms_loop': 1.8221, 'gpu_ms': 1.6766, 'peak_extra_MB': 67.9, 'energy_mJ': 379.272, 'energy_std': 18.027}
 wrote grad_results.csv

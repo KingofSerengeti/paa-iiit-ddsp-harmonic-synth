@@ -1,7 +1,8 @@
 """Training-step benchmark: forward + backward of the harmonic synthesizer.
 One step = y = synth(f0, amp, dist); L = sum(y * G); torch.autograd.grad(L, (f0, amp, dist)). All three inputs need gradients.
 Implementations: faithful_angular_eager (fp32 port, angular cumsum), faithful_angular_compile (torch.compile of the same; the
-backward is compiled by AOTAutograd), v2 and v2_fastsin (fused_v2_grad.py). Same timing / energy helpers as bench_fused.py.
+backward is compiled by AOTAutograd), v2 and v2_fastsin (fused_v2_grad.py, backward version 2), v2_bwd1 (first backward version).
+grad_results_bwd1*.csv are the earlier runs of this script, made before version 2 existed (their "v2" rows are version 1). Same timing / energy helpers as bench_fused.py.
 peak_extra_MB = peak allocated memory during the step above the memory before it (inputs, G already allocated).
 ms_median is the CUDA-event time of one step and includes CPU time (Python autograd, small launches). gpu_ms is the summed
 duration of all GPU kernels of one step (torch.profiler, 10 steps / 10): the GPU work alone. ms_loop = 50 queued steps / 50.
@@ -65,6 +66,7 @@ if __name__ == "__main__":
             "faithful_angular_compile": lambda: (lambda a, b, c, fn=torch.compile(angular, dynamic=False): fn(a, b, c, T)),
             "v2": lambda: (lambda a, b, c: fused_v2_synthesis_grad(a, b, c, T, SR)),
             "v2_fastsin": lambda: (lambda a, b, c: fused_v2_synthesis_grad(a, b, c, T, SR, fast_sin=True)),
+            "v2_bwd1": lambda: (lambda a, b, c: fused_v2_synthesis_grad(a, b, c, T, SR, bwd=1)),
         }
         for name, build in builders.items():
             torch._dynamo.reset(); torch.cuda.empty_cache()

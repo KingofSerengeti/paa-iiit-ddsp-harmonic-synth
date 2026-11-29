@@ -792,8 +792,13 @@ Profiler findings (rule outputs and metrics in ncu_details_log.txt):
 - v2's frame-scan kernel takes 10.4 us (8 blocks, one per batch item), about 13% of v2's total under the profiler.
 
 ## 21. Backward pass (`fused_v2_grad.py`, `test_grad_v2.py`, `bench_grad_v2.py`)
-Gradients of L = sum(y * G) with respect to f0, amp and dist (all three), computed by two CUDA kernels (per-frame harmonic
-sums for amp/dist; per-sample dy/dphi for f0) plus an fp64 suffix sum for f0. The forward kernel is unchanged.
+Gradients of L = sum(y * G) with respect to f0, amp and dist (all three); the forward kernel is unchanged. Two versions:
+- bwd1 (first): amp/dist kernel per frame evaluates the sines of frames j-1 and j (each sine computed twice); f0 from a per-sample
+  dy/dphi kernel plus an fp64 suffix sum over all T samples in PyTorch.
+- bwd2 (default, `v2` rows): each sine computed once and its two weighted sums sent to frames j and j+1 (atomicAdd, exactly two
+  additions per element, so results are bit-identical between runs: checked over 20 repeats); the f0 sum rewritten so that only
+  per-frame fp64 sums are needed (no scan over T). The first bwd2 attempt failed the f0 test (frame 0's total interpolation
+  weight is (hop+1)/2, not hop); fixed before any timing.
 
 ### 21.1 Gradient correctness vs fp64 autograd through the port (test_grad_v2_log.txt)
 Criterion (chosen before running): per input, rel_l2 < 1e-5 and max_abs < 1e-5 x max|reference gradient|. 11 cases.
@@ -801,6 +806,7 @@ Criterion (chosen before running): per input, rel_l2 < 1e-5 and max_abs < 1e-5 x
 --- summary
   v2            11/11 passed
   v2 fast-sin   11/11 passed
+  v2 bwd1       11/11 passed
   angular fp32  1/11 passed; failed: ['make_controls (2, 100, 1024)', 'make_controls (2, 100, 16000)', 'make_controls (1, 128, 64000)', 'make_controls (4, 100, 64000)', 'f0 = 8000/m (11 items)', 'constant f0 = 20.0 Hz', 'constant f0 = 3999.0 Hz', 'random jumps (2 items)', 'hop 160, T 64000', 'sr 44100, hop 441']
 ```
 v2 errors range from 1.5e-7 to 2.8e-6 (largest: f0 gradient at sr 44100). The fp32 port (angular cumsum, the compiled baseline's
@@ -810,27 +816,31 @@ maths) has gradient errors from about 1e-4 to 0.17 rel_l2 (f0 gradient, Nyquist-
 step ms = CUDA events around one step (includes CPU time); GPU ms = sum of GPU kernel durations per step (torch.profiler).
 | (B,K,T) | impl | step ms | GPU ms | peak extra MB | mJ per step |
 |---|---|---|---|---|---|
-| (1,100,16000) | faithful_angular_eager | 0.7622 | 0.6723 | 45.0 | 98.7 |
-| (1,100,16000) | faithful_angular_compile | 0.4343 | 0.2567 | 19.2 | 48.6 |
-| (1,100,16000) | v2 | 0.2186 | 0.0551 | 0.5 | 12.7 |
-| (1,100,16000) | v2_fastsin | 0.4624 | 0.0515 | 0.5 | 11.7 |
-| (8,100,64000) | faithful_angular_eager | 26.5866 | 26.6076 | 1430.4 | 4570.9 |
-| (8,100,64000) | faithful_angular_compile | 5.6592 | 5.6190 | 605.7 | 1302.5 |
-| (8,100,64000) | v2 | 0.6060 | 0.5701 | 16.9 | 95.5 |
-| (8,100,64000) | v2_fastsin | 0.5051 | 0.4762 | 16.9 | 72.0 |
-| (16,100,64000) | faithful_angular_eager | 53.2837 | 53.3220 | 2849.6 | 9148.9 |
-| (16,100,64000) | faithful_angular_compile | 11.4004 | 11.1858 | 1206.3 | 2620.1 |
-| (16,100,64000) | v2 | 1.0437 | 0.9871 | 33.8 | 199.6 |
-| (16,100,64000) | v2_fastsin | 0.8260 | 0.7777 | 33.8 | 148.6 |
-| (32,100,64000) | faithful_angular_eager | 106.5199 | 106.7237 | 5703.0 | 18770.0 |
-| (32,100,64000) | faithful_angular_compile | 22.7539 | 22.0223 | 2413.8 | 5409.0 |
-| (32,100,64000) | v2 | 1.8652 | 1.7969 | 67.9 | 390.0 |
-| (32,100,64000) | v2_fastsin | 1.4842 | 1.4058 | 67.9 | 289.2 |
+| (1,100,16000) | faithful_angular_eager | 0.7586 | 0.6710 | 45.0 | 94.9 |
+| (1,100,16000) | faithful_angular_compile | 0.5344 | 0.2556 | 19.2 | 45.3 |
+| (1,100,16000) | v2_bwd1 | 0.2033 | 0.0549 | 0.5 | 11.8 |
+| (1,100,16000) | v2 | 0.2527 | 0.0456 | 0.2 | 10.8 |
+| (1,100,16000) | v2_fastsin | 0.1916 | 0.0428 | 0.2 | 9.5 |
+| (8,100,64000) | faithful_angular_eager | 26.4818 | 26.4471 | 1430.4 | 4446.1 |
+| (8,100,64000) | faithful_angular_compile | 5.6329 | 5.5798 | 605.7 | 1278.2 |
+| (8,100,64000) | v2_bwd1 | 0.5964 | 0.5696 | 16.9 | 95.0 |
+| (8,100,64000) | v2 | 0.4175 | 0.3628 | 7.4 | 68.3 |
+| (8,100,64000) | v2_fastsin | 0.3802 | 0.3075 | 7.4 | 50.2 |
+| (16,100,64000) | faithful_angular_eager | 52.9199 | 53.0073 | 2849.6 | 8925.7 |
+| (16,100,64000) | faithful_angular_compile | 11.3709 | 11.1224 | 1206.3 | 2670.2 |
+| (16,100,64000) | v2_bwd1 | 1.0304 | 0.9826 | 33.8 | 193.3 |
+| (16,100,64000) | v2 | 0.7421 | 0.6969 | 14.7 | 144.1 |
+| (16,100,64000) | v2_fastsin | 0.6105 | 0.5764 | 14.7 | 104.6 |
+| (32,100,64000) | faithful_angular_eager | 105.8358 | 106.0347 | 5703.0 | 18540.8 |
+| (32,100,64000) | faithful_angular_compile | 22.6865 | 21.9164 | 2413.8 | 5244.6 |
+| (32,100,64000) | v2_bwd1 | 1.8473 | 1.6767 | 67.9 | 390.1 |
+| (32,100,64000) | v2 | 1.4014 | 1.3443 | 29.4 | 284.1 |
+| (32,100,64000) | v2_fastsin | 1.1521 | 1.1052 | 29.4 | 213.1 |
 
-Derived (v2 vs torch.compile): (8,100,64000): step 9.3x faster, GPU time 9.9x, memory 35.8x less, energy 13.6x less; (16,100,64000): step 10.9x faster, GPU time 11.3x, memory 35.7x less, energy 13.1x less; (32,100,64000): step 12.2x faster, GPU time 12.3x, memory 35.5x less, energy 13.9x less.
-At (1,100,16000) v2's step time is mostly CPU time (GPU 0.055 ms of about 0.2 ms): Python autograd and about a dozen small
-PyTorch ops for the f0 gradient. v2's backward is about 6x its forward on the GPU at (8,100,64000) (GPU ms 0.57 vs forward
-~0.08); it evaluates the sines twice (per frame for amp/dist, per sample for f0), so it has not been optimised yet.
+Derived (v2 vs torch.compile): (8,100,64000): step 13.5x faster, GPU time 15.4x, memory 81.9x less, energy 18.7x less; (16,100,64000): step 15.3x faster, GPU time 16.0x, memory 82.1x less, energy 18.5x less; (32,100,64000): step 16.2x faster, GPU time 16.3x, memory 82.1x less, energy 18.5x less.
+bwd2 vs bwd1 at (8,100,64000): GPU time 0.5696 -> 0.3628 ms,
+memory 16.9 -> 7.4 MB.
+At (1,100,16000) the step time is mostly CPU time (GPU about 0.05 ms of about 0.2 ms: Python autograd and launches).
 ## 9. Failures, problems and caveats
 1. First build failed: `nvcc fatal : Unsupported gpu architecture 'compute_120'` (system nvcc 12.0). Worked around with compute_90 PTX
    + driver JIT (no software installed). Native sm_120 build not tested.
@@ -856,4 +866,4 @@ PyTorch ops for the f0 gradient. v2's backward is about 6x its forward on the GP
 12. Number-format emulation (section 13) rounds values in fp64 arithmetic; it does not model a hardware unit or its speed.
 13. Native sm_120 build: section 19. Nsight Compute: section 20.
 14. Backward benchmark (section 21.2): a first run before the gpu_ms column was added (log overwritten) showed noisier
-    v2 step times; the three reported runs are stable (see min-max in grad_results*.csv).
+    v2 step times. grad_results_bwd1*.csv are three earlier runs made before bwd2 existed (their "v2" rows are bwd1).

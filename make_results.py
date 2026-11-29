@@ -314,7 +314,7 @@ def _gm(impl, cfg, key):
 _gl = ["| (B,K,T) | impl | step ms | GPU ms | peak extra MB | mJ per step |", "|---|---|---|---|---|---|"]
 _gcfgs = [("1", "100", "16000"), ("8", "100", "64000"), ("16", "100", "64000"), ("32", "100", "64000")]
 for _c in _gcfgs:
-    for _i in ("faithful_angular_eager", "faithful_angular_compile", "v2", "v2_fastsin"):
+    for _i in ("faithful_angular_eager", "faithful_angular_compile", "v2_bwd1", "v2", "v2_fastsin"):
         _gl.append(f"| ({','.join(_c)}) | {_i} | {_gm(_i, _c, 'ms_median'):.4f} | {_gm(_i, _c, 'gpu_ms'):.4f} | "
                    f"{_gm(_i, _c, 'peak_extra_MB'):.1f} | {_gm(_i, _c, 'energy_mJ'):.1f} |")
 _rat = []
@@ -327,8 +327,13 @@ _tg = open("test_grad_v2_log.txt").read()
 _tgs = _tg[_tg.index("--- summary"):].strip()
 NEW += f"""
 ## 21. Backward pass (`fused_v2_grad.py`, `test_grad_v2.py`, `bench_grad_v2.py`)
-Gradients of L = sum(y * G) with respect to f0, amp and dist (all three), computed by two CUDA kernels (per-frame harmonic
-sums for amp/dist; per-sample dy/dphi for f0) plus an fp64 suffix sum for f0. The forward kernel is unchanged.
+Gradients of L = sum(y * G) with respect to f0, amp and dist (all three); the forward kernel is unchanged. Two versions:
+- bwd1 (first): amp/dist kernel per frame evaluates the sines of frames j-1 and j (each sine computed twice); f0 from a per-sample
+  dy/dphi kernel plus an fp64 suffix sum over all T samples in PyTorch.
+- bwd2 (default, `v2` rows): each sine computed once and its two weighted sums sent to frames j and j+1 (atomicAdd, exactly two
+  additions per element, so results are bit-identical between runs: checked over 20 repeats); the f0 sum rewritten so that only
+  per-frame fp64 sums are needed (no scan over T). The first bwd2 attempt failed the f0 test (frame 0's total interpolation
+  weight is (hop+1)/2, not hop); fixed before any timing.
 
 ### 21.1 Gradient correctness vs fp64 autograd through the port (test_grad_v2_log.txt)
 Criterion (chosen before running): per input, rel_l2 < 1e-5 and max_abs < 1e-5 x max|reference gradient|. 11 cases.
@@ -343,9 +348,9 @@ step ms = CUDA events around one step (includes CPU time); GPU ms = sum of GPU k
 {chr(10).join(_gl)}
 
 Derived (v2 vs torch.compile): {"; ".join(_rat)}.
-At (1,100,16000) v2's step time is mostly CPU time (GPU 0.055 ms of about 0.2 ms): Python autograd and about a dozen small
-PyTorch ops for the f0 gradient. v2's backward is about 6x its forward on the GPU at (8,100,64000) (GPU ms 0.57 vs forward
-~0.08); it evaluates the sines twice (per frame for amp/dist, per sample for f0), so it has not been optimised yet.
+bwd2 vs bwd1 at (8,100,64000): GPU time {_gm('v2_bwd1', ('8','100','64000'), 'gpu_ms'):.4f} -> {_gm('v2', ('8','100','64000'), 'gpu_ms'):.4f} ms,
+memory {_gm('v2_bwd1', ('8','100','64000'), 'peak_extra_MB'):.1f} -> {_gm('v2', ('8','100','64000'), 'peak_extra_MB'):.1f} MB.
+At (1,100,16000) the step time is mostly CPU time (GPU about 0.05 ms of about 0.2 ms: Python autograd and launches).
 """
 md = md.replace("## 9. Failures, problems and caveats", NEW + "## 9. Failures, problems and caveats")
 md = md.rstrip() + f"""
@@ -361,7 +366,7 @@ md = md.rstrip() + f"""
 
 md = md.rstrip() + """
 14. Backward benchmark (section 21.2): a first run before the gpu_ms column was added (log overwritten) showed noisier
-    v2 step times; the three reported runs are stable (see min-max in grad_results*.csv).
+    v2 step times. grad_results_bwd1*.csv are three earlier runs made before bwd2 existed (their "v2" rows are bwd1).
 """
 open("RESULTS.md", "w").write(md)
 print("wrote RESULTS.md")
