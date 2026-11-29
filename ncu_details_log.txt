@@ -1,0 +1,40 @@
+== compile
+triton_poi_fused__to_copy_add_arange_clamp_fl | 12.0 | DRAM Frequency Ghz 13.79",
+triton_poi_fused__to_copy_add_arange_clamp_fl | 12.0 | SM Frequency Ghz 2.32",
+triton_poi_fused__to_copy_add_arange_clamp_fl | SOLFPRoofline | The ratio of peak float (fp32) to double (fp64) performance on this device is 64:1. The workload achieved 3% of this device's fp32 peak performance and 22% of its fp64 peak performance. If Compute Workload Analysis determines that this workload is fp64 bound, consider using 32-bit precision floating point operations to improve its performance. See the Kernel Profiling Guide (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline) for more details on roofline analysis. global 9.352"
+triton_poi_fused__to_copy_add_arange_clamp_fl | 12.0 | Issue Slots Busy % 22.51",
+triton_poi_fused__to_copy_add_arange_clamp_fl | HighPipeUtilization | FP64 is the highest-utilized pipeline (88.7%) based on active cycles, taking into account the rates of its different instructions. It executes 64-bit floating point operations. The pipeline is over-utilized and likely a performance bottleneck. Based on the number of executed instructions, the highest utilized pipeline (88.7%) is FP64. It executes 64-bit floating point operations. Comparing the two, the overall pipeline utilization appears to be caused by frequent, low-latency instructions. See the Kernel Profiling Guide (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#metrics-decoder) or hover over the pipeline name to understand the workloads handled by each pipeline. The Instruction Statistics section shows the mix of executed instructions for this workload. Check the Warp State Statistics section for which reasons cause warps to stall.  "
+triton_poi_fused__to_copy_add_arange_clamp_fl | 12.0 | Warp Cycles Per Issued Instruction cycle 50.39",
+triton_red_fused_cumsum_div_view_1 | 12.0 | DRAM Frequency Ghz 13.79",
+triton_red_fused_cumsum_div_view_1 | 12.0 | SM Frequency Ghz 2.31",
+triton_red_fused_cumsum_div_view_1 | SOLFPRoofline | The ratio of peak float (fp32) to double (fp64) performance on this device is 64:1. The workload achieved 1% of this device's fp32 peak performance and 0% of its fp64 peak performance. See the Kernel Profiling Guide (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline) for more details on roofline analysis.  "
+triton_red_fused_cumsum_div_view_1 | 12.0 | Issue Slots Busy % 15.20",
+triton_red_fused_cumsum_div_view_1 | HighPipeUtilization | All compute pipelines are under-utilized. Either this workload is very small or it doesn't issue enough warps per scheduler. Check the Launch Statistics and Scheduler Statistics sections for further details. local 95.47"
+triton_red_fused_cumsum_div_view_1 | 12.0 | Warp Cycles Per Issued Instruction cycle 67.58",
+triton_red_fused__to_copy_add_arange_cat_clam | 12.0 | DRAM Frequency Ghz 13.79",
+triton_red_fused__to_copy_add_arange_cat_clam | 12.0 | SM Frequency Ghz 2.32",
+triton_red_fused__to_copy_add_arange_cat_clam | SOLFPRoofline | The ratio of peak float (fp32) to double (fp64) performance on this device is 64:1. The workload achieved 14% of this device's fp32 peak performance and 10% of its fp64 peak performance. See the Kernel Profiling Guide (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline) for more details on roofline analysis.  "
+triton_red_fused__to_copy_add_arange_cat_clam | 12.0 | Issue Slots Busy % 89.42",
+triton_red_fused__to_copy_add_arange_cat_clam | HighPipeUtilization | FP64 is the highest-utilized pipeline (40.1%) based on active cycles, taking into account the rates of its different instructions. It executes 64-bit floating point operations. It is well-utilized, but should not be a bottleneck.  "
+triton_red_fused__to_copy_add_arange_cat_clam | 12.0 | Warp Cycles Per Issued Instruction cycle 9.65",
+== v1
+void harmonic_kernel<1, 0, 0>(const float *,  | 12.0 | DRAM Frequency Ghz 13.78",
+void harmonic_kernel<1, 0, 0>(const float *,  | 12.0 | SM Frequency Ghz 2.31",
+void harmonic_kernel<1, 0, 0>(const float *,  | SOLFPRoofline | The ratio of peak float (fp32) to double (fp64) performance on this device is 64:1. The workload achieved 10% of this device's fp32 peak performance and 42% of its fp64 peak performance. If Compute Workload Analysis determines that this workload is fp64 bound, consider using 32-bit precision floating point operations to improve its performance. See the Kernel Profiling Guide (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline) for more details on roofline analysis. global 5.014"
+void harmonic_kernel<1, 0, 0>(const float *,  | 12.0 | Issue Slots Busy % 32.90",
+void harmonic_kernel<1, 0, 0>(const float *,  | HighPipeUtilization | FP64 is the highest-utilized pipeline (85.2%) based on active cycles, taking into account the rates of its different instructions. It executes 64-bit floating point operations. The pipeline is over-utilized and likely a performance bottleneck. Based on the number of executed instructions, the highest utilized pipeline (85.2%) is FP64. It executes 64-bit floating point operations. Comparing the two, the overall pipeline utilization appears to be caused by frequent, low-latency instructions. See the Kernel Profiling Guide (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#metrics-decoder) or hover over the pipeline name to understand the workloads handled by each pipeline. The Instruction Statistics section shows the mix of executed instructions for this workload. Check the Warp State Statistics section for which reasons cause warps to stall.  "
+void harmonic_kernel<1, 0, 0>(const float *,  | 12.0 | Warp Cycles Per Issued Instruction cycle 28.73",
+== v2
+void v2_kernel<0, 1>(const float *, const flo | 12.0 | DRAM Frequency Ghz 13.78",
+void v2_kernel<0, 1>(const float *, const flo | 12.0 | SM Frequency Ghz 2.24",
+void v2_kernel<0, 1>(const float *, const flo | SOLFPRoofline | The ratio of peak float (fp32) to double (fp64) performance on this device is 64:1. The workload achieved 32% of this device's fp32 peak performance and  close to 0% of its fp64 peak performance. See the Kernel Profiling Guide (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline) for more details on roofline analysis.  "
+void v2_kernel<0, 1>(const float *, const flo | 12.0 | Issue Slots Busy % 85.36",
+void v2_kernel<0, 1>(const float *, const flo | HighPipeUtilization | FMA is the highest-utilized pipeline (47.1%) based on active cycles, taking into account the rates of its different instructions. It executes 32-bit floating point (FADD, FMUL, FMAD, ...) and integer (IMUL, IMAD) operations. It is well-utilized, but should not be a bottleneck.  "
+void v2_kernel<0, 1>(const float *, const flo | 12.0 | Warp Cycles Per Issued Instruction cycle 10.88",
+== v2_fastsin
+void v2_kernel<1, 1>(const float *, const flo | 12.0 | DRAM Frequency Ghz 13.78",
+void v2_kernel<1, 1>(const float *, const flo | 12.0 | SM Frequency Ghz 2.23",
+void v2_kernel<1, 1>(const float *, const flo | SOLFPRoofline | The ratio of peak float (fp32) to double (fp64) performance on this device is 64:1. The workload achieved 19% of this device's fp32 peak performance and  close to 0% of its fp64 peak performance. See the Kernel Profiling Guide (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline) for more details on roofline analysis.  "
+void v2_kernel<1, 1>(const float *, const flo | 12.0 | Issue Slots Busy % 79.27",
+void v2_kernel<1, 1>(const float *, const flo | HighPipeUtilization | FMA is the highest-utilized pipeline (35.3%) based on active cycles, taking into account the rates of its different instructions. It executes 32-bit floating point (FADD, FMUL, FMAD, ...) and integer (IMUL, IMAD) operations. It is well-utilized, but should not be a bottleneck.  "
+void v2_kernel<1, 1>(const float *, const flo | 12.0 | Warp Cycles Per Issued Instruction cycle 11.57",

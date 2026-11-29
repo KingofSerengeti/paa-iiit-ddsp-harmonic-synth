@@ -1,0 +1,9 @@
+==PROF== Connected to process 6828 (/usr/bin/python3.12)
+==PROF== Connected to process 6899 (/usr/bin/python3.12)
+==PROF== Profiling "triton_poi_fused__to_copy_add..." - 0: 0%....50%....100% - 40 passes
+==PROF== Profiling "triton_red_fused_cumsum_div_v..." - 1: 0%....50%....100% - 40 passes
+==PROF== Profiling "triton_per_fused_constant_pad..." - 2: 0%....50%....100% - 40 passes
+==PROF== Profiling "triton_red_fused__to_copy_add..." - 3: 0%....50%....100% - 40 passes
+==PROF== Disconnected from process 6899
+==PROF== Disconnected from process 6828
+==PROF== Report: /home/kk-test/PAA/PAA_Project_Eval1/profiles/ncu_compile.ncu-rep

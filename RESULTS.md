@@ -762,6 +762,34 @@ Reading: the target (PTX JIT vs native sm_120) makes no measurable difference wi
 v2 (sinpif path) about 10% faster at the larger configs; v1 and v2_fastsin are unchanged. Earlier sections keep the nvcc 12.0 build.
 Single-call times at (1,100,1024) are bimodal (launch effects, section 16). test_v2.py on the native build: all fused
 variants pass 18/18 (test_v2_native_log.txt).
+
+## 20. Nsight Compute profile (`profile_ncu.py`, `ncu_summary.csv`, `ncu_details_log.txt`)
+One call per implementation at (8,100,64000), Nsight Compute 2025.1.1, `--set full`, native sm_120 build (nvcc 12.8).
+Nsight Compute fixes the clocks while profiling (SM 2.31-2.32 GHz in the reports), so durations differ from the benchmark tables.
+v1's 11 small PyTorch kernels (frame offsets) are omitted from the table; together they take 36.6 us.
+| impl | kernel | duration | SM thr. | DRAM thr. | DRAM GB/s | instructions | IPC | regs | achieved occ. |
+|---|---|---|---|---|---|---|---|---|---|
+| compile | `triton_poi_fused__to_copy_add_arange_c` | 390.46 us | 88.33 % | 75.43 % | 499.14 Gbyte/s | 39,000,000 inst | 0.90 inst/cycle | 32 | 94.71 % |
+| compile | `triton_red_fused_cumsum_div_view_1` | 865.79 us | 36.59 % | 69.48 % | 459.84 Gbyte/s | 51,366,400 inst | 0.61 inst/cycle | 36 | 82.70 % |
+| compile | `triton_per_fused_constant_pad_nd_cumsu` | 3.90 us | 9.01 % | 8.62 % | 56.59 Gbyte/s | 90,950 inst | 0.72 inst/cycle | 40 | 16.14 % |
+| compile | `triton_red_fused__to_copy_add_arange_c` | 1.10 ms | 89.31 % | 28.97 % | 191.71 Gbyte/s | 438,040,000 inst | 3.58 inst/cycle | 56 | 72.04 % |
+| v1 | `void harmonic_kernel<1, 0, 0>(const fl` | 215.46 us | 83.85 % | 1.05 % | 6.96 Gbyte/s | 30,833,204 inst | 1.32 inst/cycle | 44 | 78.77 % |
+| v2 | `frame_scan_kernel(const float *, unsig` | 10.40 us | 11.36 % | 1.39 % | 9.21 Gbyte/s | 91,904 inst | 0.55 inst/cycle | 40 | 63.18 % |
+| v2 | `void v2_kernel<0, 1>(const float *, co` | 71.52 us | 82.00 % | 4.06 % | 26.84 Gbyte/s | 25,235,400 inst | 3.41 inst/cycle | 48 | 77.39 % |
+| v2_fastsin | `frame_scan_kernel(const float *, unsig` | 10.46 us | 11.34 % | 0.75 % | 4.97 Gbyte/s | 91,904 inst | 0.55 inst/cycle | 40 | 63.28 % |
+| v2_fastsin | `void v2_kernel<1, 1>(const float *, co` | 46.46 us | 75.76 % | 6.42 % | 42.45 Gbyte/s | 14,999,180 inst | 3.17 inst/cycle | 48 | 76.84 % |
+
+Profiler findings (rule outputs and metrics in ncu_details_log.txt):
+- torch.compile runs 4 kernels. Kernel 0 (builds the envelopes) and kernel 1 (chunked cumsum) move data at 499 and 460 GB/s
+  (75% and 69% of DRAM peak): the [B,T,K] tables. Kernel 0 is also fp64-pipe bound (88.7%; the port computes the resample
+  index in fp64). Kernel 3 (sin, multiply, sum) issues 438M instructions with 89% of issue slots busy: compute bound, all
+  100 harmonics computed.
+- v1's harmonic kernel: DRAM 1%, FP64 pipeline 85.2% busy; the GPU's fp32:fp64 peak ratio is 64:1 (Nsight rule). Schedulers
+  issue only every 3 cycles (issue slots 32.9% busy). Confirms the ablation result that the fp64 setup limits v1.
+- v2's kernel: DRAM 4%, issue slots 85.4% busy, highest pipeline FMA (47.1%), no fp64. It is instruction-issue bound: it
+  can only get faster by executing fewer instructions. v2 executes 25.2M instructions vs 438M in compile's sin kernel.
+- v2 fast sine: 15.0M instructions instead of 25.2M, 46.5 us instead of 71.5 us: time follows instruction count.
+- v2's frame-scan kernel takes 10.4 us (8 blocks, one per batch item), about 13% of v2's total under the profiler.
 ## 9. Failures, problems and caveats
 1. First build failed: `nvcc fatal : Unsupported gpu architecture 'compute_120'` (system nvcc 12.0). Worked around with compute_90 PTX
    + driver JIT (no software installed). Native sm_120 build not tested.
@@ -785,4 +813,4 @@ variants pass 18/18 (test_v2_native_log.txt).
     or the `_graph` rows.
 11. Sections 11-16 are single runs (section 10.2 is the median of three). Scaling rows have no energy or error.
 12. Number-format emulation (section 13) rounds values in fp64 arithmetic; it does not model a hardware unit or its speed.
-13. Native sm_120 build: section 19. Nsight Compute is still pending (profiling permission not yet enabled).
+13. Native sm_120 build: section 19. Nsight Compute: section 20.

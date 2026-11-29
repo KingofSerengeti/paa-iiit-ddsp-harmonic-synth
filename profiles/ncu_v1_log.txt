@@ -1,0 +1,15 @@
+==PROF== Connected to process 7260 (/usr/bin/python3.12)
+==PROF== Profiling "unrolled_elementwise_kernel" - 0: 0%....50%....100% - 40 passes
+==PROF== Profiling "CatArrayBatchedCopy" - 1: 0%....50%....100% - 40 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 2: 0%....50%....100% - 40 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 3: 0%....50%....100% - 40 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 4: 0%....50%....100% - 40 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 5: 0%....50%....100% - 40 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 6: 0%....50%....100% - 40 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 7: 0%....50%....100% - 40 passes
+==PROF== Profiling "tensor_kernel_scan_innermost_..." - 8: 0%....50%....100% - 40 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 9: 0%....50%....100% - 40 passes
+==PROF== Profiling "vectorized_elementwise_kernel" - 10: 0%....50%....100% - 40 passes
+==PROF== Profiling "harmonic_kernel" - 11: 0%....50%....100% - 40 passes
+==PROF== Disconnected from process 7260
+==PROF== Report: /home/kk-test/PAA/PAA_Project_Eval1/profiles/ncu_v1.ncu-rep

@@ -272,6 +272,36 @@ v2 (sinpif path) about 10% faster at the larger configs; v1 and v2_fastsin are u
 Single-call times at (1,100,1024) are bimodal (launch effects, section 16). test_v2.py on the native build: all fused
 variants pass 18/18 (test_v2_native_log.txt).
 """
+
+# 20. Nsight Compute
+_nc = rows("ncu_summary.csv")
+_ncl = ["| impl | kernel | duration | SM thr. | DRAM thr. | DRAM GB/s | instructions | IPC | regs | achieved occ. |", "|---|---|---|---|---|---|---|---|---|---|"]
+for r in _nc:
+    if r["impl"] == "v1" and not r["kernel"].startswith("void harmonic"):
+        continue
+    _ncl.append(f"| {r['impl']} | `{r['kernel'][:38]}` | {r['duration']} | {r['sm_throughput_pct']} | {r['dram_throughput_pct']} | "
+                f"{r['dram_bandwidth']} | {r['executed_instructions']} | {r['ipc_active']} | {r['registers_per_thread'].split()[0]} | {r['achieved_occupancy_pct']} |")
+_v1small = [r for r in _nc if r["impl"] == "v1" and not r["kernel"].startswith("void harmonic")]
+_v1us = sum(float(r["duration"].split()[0]) for r in _v1small)
+NEW += f"""
+## 20. Nsight Compute profile (`profile_ncu.py`, `ncu_summary.csv`, `ncu_details_log.txt`)
+One call per implementation at (8,100,64000), Nsight Compute 2025.1.1, `--set full`, native sm_120 build (nvcc 12.8).
+Nsight Compute fixes the clocks while profiling (SM 2.31-2.32 GHz in the reports), so durations differ from the benchmark tables.
+v1's {len(_v1small)} small PyTorch kernels (frame offsets) are omitted from the table; together they take {_v1us:.1f} us.
+{chr(10).join(_ncl)}
+
+Profiler findings (rule outputs and metrics in ncu_details_log.txt):
+- torch.compile runs 4 kernels. Kernel 0 (builds the envelopes) and kernel 1 (chunked cumsum) move data at 499 and 460 GB/s
+  (75% and 69% of DRAM peak): the [B,T,K] tables. Kernel 0 is also fp64-pipe bound (88.7%; the port computes the resample
+  index in fp64). Kernel 3 (sin, multiply, sum) issues 438M instructions with 89% of issue slots busy: compute bound, all
+  100 harmonics computed.
+- v1's harmonic kernel: DRAM 1%, FP64 pipeline 85.2% busy; the GPU's fp32:fp64 peak ratio is 64:1 (Nsight rule). Schedulers
+  issue only every 3 cycles (issue slots 32.9% busy). Confirms the ablation result that the fp64 setup limits v1.
+- v2's kernel: DRAM 4%, issue slots 85.4% busy, highest pipeline FMA (47.1%), no fp64. It is instruction-issue bound: it
+  can only get faster by executing fewer instructions. v2 executes 25.2M instructions vs 438M in compile's sin kernel.
+- v2 fast sine: 15.0M instructions instead of 25.2M, 46.5 us instead of 71.5 us: time follows instruction count.
+- v2's frame-scan kernel takes 10.4 us (8 blocks, one per batch item), about 13% of v2's total under the profiler.
+"""
 md = md.replace("## 9. Failures, problems and caveats", NEW + "## 9. Failures, problems and caveats")
 md = md.rstrip() + f"""
 9. Eval 3 runs (sections 10-16): v2 with `frame_scan="block"` (the first v2 design, one launch) grows faster than linearly with
@@ -281,7 +311,7 @@ md = md.rstrip() + f"""
     or the `_graph` rows.
 11. Sections 11-16 are single runs (section 10.2 is the median of three). Scaling rows have no energy or error.
 12. Number-format emulation (section 13) rounds values in fp64 arithmetic; it does not model a hardware unit or its speed.
-13. Native sm_120 build: section 19. Nsight Compute is still pending (profiling permission not yet enabled).
+13. Native sm_120 build: section 19. Nsight Compute: section 20.
 """
 
 open("RESULTS.md", "w").write(md)
