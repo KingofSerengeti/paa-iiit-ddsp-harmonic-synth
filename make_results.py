@@ -302,6 +302,51 @@ Profiler findings (rule outputs and metrics in ncu_details_log.txt):
 - v2 fast sine: 15.0M instructions instead of 25.2M, 46.5 us instead of 71.5 us: time follows instruction count.
 - v2's frame-scan kernel takes 10.4 us (8 blocks, one per batch item), about 13% of v2's total under the profiler.
 """
+
+# 21. Backward pass
+_gfiles = ("grad_results.csv", "grad_results_run2.csv", "grad_results_run3.csv")
+_g = {}
+for _f in _gfiles:
+    for r in rows(_f):
+        _g.setdefault((r["impl"], r["B"], r["K"], r["T"]), []).append(r)
+def _gm(impl, cfg, key):
+    return _st.median(float(r[key]) for r in _g[(impl,) + cfg])
+_gl = ["| (B,K,T) | impl | step ms | GPU ms | peak extra MB | mJ per step |", "|---|---|---|---|---|---|"]
+_gcfgs = [("1", "100", "16000"), ("8", "100", "64000"), ("16", "100", "64000"), ("32", "100", "64000")]
+for _c in _gcfgs:
+    for _i in ("faithful_angular_eager", "faithful_angular_compile", "v2", "v2_fastsin"):
+        _gl.append(f"| ({','.join(_c)}) | {_i} | {_gm(_i, _c, 'ms_median'):.4f} | {_gm(_i, _c, 'gpu_ms'):.4f} | "
+                   f"{_gm(_i, _c, 'peak_extra_MB'):.1f} | {_gm(_i, _c, 'energy_mJ'):.1f} |")
+_rat = []
+for _c in _gcfgs[1:]:
+    _rat.append(f"({','.join(_c)}): step {_gm('faithful_angular_compile', _c, 'ms_median') / _gm('v2', _c, 'ms_median'):.1f}x faster, "
+                f"GPU time {_gm('faithful_angular_compile', _c, 'gpu_ms') / _gm('v2', _c, 'gpu_ms'):.1f}x, "
+                f"memory {_gm('faithful_angular_compile', _c, 'peak_extra_MB') / _gm('v2', _c, 'peak_extra_MB'):.1f}x less, "
+                f"energy {_gm('faithful_angular_compile', _c, 'energy_mJ') / _gm('v2', _c, 'energy_mJ'):.1f}x less")
+_tg = open("test_grad_v2_log.txt").read()
+_tgs = _tg[_tg.index("--- summary"):].strip()
+NEW += f"""
+## 21. Backward pass (`fused_v2_grad.py`, `test_grad_v2.py`, `bench_grad_v2.py`)
+Gradients of L = sum(y * G) with respect to f0, amp and dist (all three), computed by two CUDA kernels (per-frame harmonic
+sums for amp/dist; per-sample dy/dphi for f0) plus an fp64 suffix sum for f0. The forward kernel is unchanged.
+
+### 21.1 Gradient correctness vs fp64 autograd through the port (test_grad_v2_log.txt)
+Criterion (chosen before running): per input, rel_l2 < 1e-5 and max_abs < 1e-5 x max|reference gradient|. 11 cases.
+```
+{_tgs}
+```
+v2 errors range from 1.5e-7 to 2.8e-6 (largest: f0 gradient at sr 44100). The fp32 port (angular cumsum, the compiled baseline's
+maths) has gradient errors from about 1e-4 to 0.17 rel_l2 (f0 gradient, Nyquist-tie case); see the log for every value.
+
+### 21.2 Training step: forward + backward (median of 3 runs: grad_results.csv, _run2, _run3)
+step ms = CUDA events around one step (includes CPU time); GPU ms = sum of GPU kernel durations per step (torch.profiler).
+{chr(10).join(_gl)}
+
+Derived (v2 vs torch.compile): {"; ".join(_rat)}.
+At (1,100,16000) v2's step time is mostly CPU time (GPU 0.055 ms of about 0.2 ms): Python autograd and about a dozen small
+PyTorch ops for the f0 gradient. v2's backward is about 6x its forward on the GPU at (8,100,64000) (GPU ms 0.57 vs forward
+~0.08); it evaluates the sines twice (per frame for amp/dist, per sample for f0), so it has not been optimised yet.
+"""
 md = md.replace("## 9. Failures, problems and caveats", NEW + "## 9. Failures, problems and caveats")
 md = md.rstrip() + f"""
 9. Eval 3 runs (sections 10-16): v2 with `frame_scan="block"` (the first v2 design, one launch) grows faster than linearly with
@@ -314,5 +359,9 @@ md = md.rstrip() + f"""
 13. Native sm_120 build: section 19. Nsight Compute: section 20.
 """
 
+md = md.rstrip() + """
+14. Backward benchmark (section 21.2): a first run before the gpu_ms column was added (log overwritten) showed noisier
+    v2 step times; the three reported runs are stable (see min-max in grad_results*.csv).
+"""
 open("RESULTS.md", "w").write(md)
 print("wrote RESULTS.md")
