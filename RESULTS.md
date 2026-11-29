@@ -736,6 +736,32 @@ angular_cumsum. The remaining 9.5e-6 difference comes from the fp32 resize insid
 about 100x further from the fp64 result than the port run with the CPU torch.cumsum; the cumsum-only rows show why: tf.cumsum (CPU)
 and torch.cumsum on the GPU have the same phase error (max 6.48 rad), while torch.cumsum on the CPU is more accurate.
 
+
+## 19. Native sm_120 build vs PTX JIT (`arch_bench.py`, `arch_results.csv`, three runs per build)
+ptx_nvcc12.0 = the build used for every earlier section (nvcc 12.0, compute_90 PTX, driver JIT). ptx_nvcc12.8 = same target,
+newer compiler. native_nvcc12.8 = nvcc 12.8 compiling directly for sm_120. ms_median (CUDA events), median of 3 runs (min-max).
+| impl | (B,K,T) | ptx_nvcc12.0 | ptx_nvcc12.8 | native_nvcc12.8 |
+|---|---|---|---|---|
+| v1 | (1,100,1024) | 0.0559 (0.0551-0.0568) | 0.0555 (0.0549-0.0572) | 0.0575 (0.0568-0.0577) |
+| v1 | (8,100,64000) | 0.2173 (0.2167-0.2173) | 0.2169 (0.2168-0.2176) | 0.2168 (0.2159-0.2241) |
+| v1 | (1,100,640000) | 0.2633 (0.2629-0.2637) | 0.2637 (0.2627-0.2649) | 0.2643 (0.2628-0.2646) |
+| v1 | (32,100,64000) | 0.7221 (0.7204-0.7230) | 0.7224 (0.7218-0.7227) | 0.7212 (0.7204-0.7254) |
+| v2 | (1,100,1024) | 0.0142 (0.0139-0.0142) | 0.0132 (0.0128-0.0132) | 0.0128 (0.0127-0.0347) |
+| v2 | (8,100,64000) | 0.0778 (0.0778-0.0779) | 0.0697 (0.0696-0.0697) | 0.0704 (0.0697-0.0715) |
+| v2 | (1,100,640000) | 0.1106 (0.1105-0.1106) | 0.1024 (0.1024-0.1024) | 0.1024 (0.1024-0.1024) |
+| v2 | (32,100,64000) | 0.2598 (0.2579-0.2600) | 0.2272 (0.2253-0.2273) | 0.2292 (0.2273-0.2292) |
+| v2_fastsin | (1,100,1024) | 0.0125 (0.0123-0.0489) | 0.0499 (0.0125-0.0533) | 0.0129 (0.0127-0.0496) |
+| v2_fastsin | (8,100,64000) | 0.0567 (0.0511-0.0619) | 0.0512 (0.0510-0.0698) | 0.0511 (0.0511-0.0512) |
+| v2_fastsin | (1,100,640000) | 0.0817 (0.0816-0.0818) | 0.0817 (0.0817-0.0824) | 0.0807 (0.0805-0.0814) |
+| v2_fastsin | (32,100,64000) | 0.1513 (0.1503-0.1514) | 0.1513 (0.1500-0.1515) | 0.1495 (0.1494-0.1502) |
+
+Errors (max abs and rel L2) identical between ptx_nvcc12.8 and native_nvcc12.8 on every row: True.
+Identical across all three builds: False; nvcc 12.0 vs 12.8 differ only in the 3rd-4th significant digit of rel L2
+(e.g. v2 at (8,100,64000): 2.661e-07 vs 2.657e-07), presumably from different fp32 instruction choices (not inspected).
+Reading: the target (PTX JIT vs native sm_120) makes no measurable difference with the same compiler. The newer compiler makes
+v2 (sinpif path) about 10% faster at the larger configs; v1 and v2_fastsin are unchanged. Earlier sections keep the nvcc 12.0 build.
+Single-call times at (1,100,1024) are bimodal (launch effects, section 16). test_v2.py on the native build: all fused
+variants pass 18/18 (test_v2_native_log.txt).
 ## 9. Failures, problems and caveats
 1. First build failed: `nvcc fatal : Unsupported gpu architecture 'compute_120'` (system nvcc 12.0). Worked around with compute_90 PTX
    + driver JIT (no software installed). Native sm_120 build not tested.
@@ -759,4 +785,4 @@ and torch.cumsum on the GPU have the same phase error (max 6.48 rad), while torc
     or the `_graph` rows.
 11. Sections 11-16 are single runs (section 10.2 is the median of three). Scaling rows have no energy or error.
 12. Number-format emulation (section 13) rounds values in fp64 arithmetic; it does not model a hardware unit or its speed.
-13. Native sm_120 build and Nsight Compute are still pending (CUDA 12.8 toolkit not installed yet).
+13. Native sm_120 build: section 19. Nsight Compute is still pending (profiling permission not yet enabled).

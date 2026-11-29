@@ -240,6 +240,38 @@ about 100x further from the fp64 result than the port run with the CPU torch.cum
 and torch.cumsum on the GPU have the same phase error (max 6.48 rad), while torch.cumsum on the CPU is more accurate.
 
 """
+
+# 19. Build comparison (arch_bench.py, three runs per build)
+_ar = rows("arch_results.csv")
+_builds = ["ptx_nvcc12.0", "ptx_nvcc12.8", "native_nvcc12.8"]
+_lines = ["| impl | (B,K,T) | " + " | ".join(_builds) + " |", "|---|---|" + "---|" * len(_builds)]
+for _impl in ("v1", "v2", "v2_fastsin"):
+    for _cfg in (("1", "100", "1024"), ("8", "100", "64000"), ("1", "100", "640000"), ("32", "100", "64000")):
+        _c = []
+        for _b in _builds:
+            _v = sorted(float(r["ms_median"]) for r in _ar if r["build"] == _b and r["impl"] == _impl and (r["B"], r["K"], r["T"]) == _cfg)
+            _c.append(f"{_st.median(_v):.4f} ({_v[0]:.4f}-{_v[-1]:.4f})")
+        _lines.append(f"| {_impl} | ({','.join(_cfg)}) | " + " | ".join(_c) + " |")
+def _errset(builds):
+    e = {}
+    for r in _ar:
+        if r["build"] in builds: e.setdefault((r["impl"], r["B"], r["T"]), set()).add((r["max_abs_err_vs_fp64"], r["rel_l2_err"]))
+    return all(len(v) == 1 for v in e.values())
+_same128 = _errset({"ptx_nvcc12.8", "native_nvcc12.8"}); _same_all = _errset(set(_builds))
+NEW += f"""
+## 19. Native sm_120 build vs PTX JIT (`arch_bench.py`, `arch_results.csv`, three runs per build)
+ptx_nvcc12.0 = the build used for every earlier section (nvcc 12.0, compute_90 PTX, driver JIT). ptx_nvcc12.8 = same target,
+newer compiler. native_nvcc12.8 = nvcc 12.8 compiling directly for sm_120. ms_median (CUDA events), median of 3 runs (min-max).
+{chr(10).join(_lines)}
+
+Errors (max abs and rel L2) identical between ptx_nvcc12.8 and native_nvcc12.8 on every row: {_same128}.
+Identical across all three builds: {_same_all}; nvcc 12.0 vs 12.8 differ only in the 3rd-4th significant digit of rel L2
+(e.g. v2 at (8,100,64000): 2.661e-07 vs 2.657e-07), presumably from different fp32 instruction choices (not inspected).
+Reading: the target (PTX JIT vs native sm_120) makes no measurable difference with the same compiler. The newer compiler makes
+v2 (sinpif path) about 10% faster at the larger configs; v1 and v2_fastsin are unchanged. Earlier sections keep the nvcc 12.0 build.
+Single-call times at (1,100,1024) are bimodal (launch effects, section 16). test_v2.py on the native build: all fused
+variants pass 18/18 (test_v2_native_log.txt).
+"""
 md = md.replace("## 9. Failures, problems and caveats", NEW + "## 9. Failures, problems and caveats")
 md = md.rstrip() + f"""
 9. Eval 3 runs (sections 10-16): v2 with `frame_scan="block"` (the first v2 design, one launch) grows faster than linearly with
@@ -249,7 +281,7 @@ md = md.rstrip() + f"""
     or the `_graph` rows.
 11. Sections 11-16 are single runs (section 10.2 is the median of three). Scaling rows have no energy or error.
 12. Number-format emulation (section 13) rounds values in fp64 arithmetic; it does not model a hardware unit or its speed.
-13. Native sm_120 build and Nsight Compute are still pending (CUDA 12.8 toolkit not installed yet).
+13. Native sm_120 build: section 19. Nsight Compute is still pending (profiling permission not yet enabled).
 """
 
 open("RESULTS.md", "w").write(md)
