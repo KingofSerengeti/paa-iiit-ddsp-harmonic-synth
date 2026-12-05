@@ -10,3 +10,8 @@ PAA_project_handoff*.md
 STUDY_GUIDE*.md
 QA_PREP.md
 demo/test_tone/
+audiosamples/
+demo/**/*.wav
+demo/violin*/
+demo/blind/KEY_do_not_open_before_listening.csv
+VIDEO_GUIDE_EVAL3.md
