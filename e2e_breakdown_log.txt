@@ -1,0 +1,42 @@
+GPU: NVIDIA GeForce RTX 5070 | torch 2.11.0+cu128
+
+== v2: GPU ms per step by region: decoder 36.18, synth 0.14, loss 1.68, backward 8.73, optimizer 0.23 | all kernels 46.96
+      7.520 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_align4>(cutlass_80_tenso
+      5.952 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4>(cutlass_80_tenso
+      3.877 ms  void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, 
+      2.973 ms  void cutlass::Kernel2<cutlass_80_simt_sgemm_128x128_8x4_nn_align1>(cutlass_80_simt_sgemm_1
+      2.798 ms  void cutlass::Kernel2<cutlass_80_simt_sgemm_128x64_8x5_nt_align1>(cutlass_80_simt_sgemm_12
+      1.699 ms  void GRU_elementWise_bp1<float, float, float>(int, int, float*, float*, float*, float*, fl
+      1.691 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_16x5_tn_align4>(cutlass_80_ten
+      1.598 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_nt_align4>(cutlass_80_ten
+
+== compile_synth: GPU ms per step by region: decoder 36.03, synth 4.06, loss 1.69, backward 10.32, optimizer 0.23 | all kernels 52.33
+      7.499 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_align4>(cutlass_80_tenso
+      5.932 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4>(cutlass_80_tenso
+      3.863 ms  void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, 
+      3.008 ms  void cutlass::Kernel2<cutlass_80_simt_sgemm_128x128_8x4_nn_align1>(cutlass_80_simt_sgemm_1
+      2.821 ms  void cutlass::Kernel2<cutlass_80_simt_sgemm_128x64_8x5_nt_align1>(cutlass_80_simt_sgemm_12
+      1.832 ms  triton_red_fused__to_copy_add_arange_cat_clamp_cos_div_floor_ge_index_mul_remainder_rsub_s
+      1.695 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_16x5_tn_align4>(cutlass_80_ten
+      1.668 ms  void GRU_elementWise_bp1<float, float, float>(int, int, float*, float*, float*, float*, fl
+
+== eager_default: GPU ms per step by region: decoder 35.94, synth 40.33, loss 1.72, backward 15.39, optimizer 0.23 | all kernels 93.62
+     19.206 ms  void at::native::tensor_kernel_scan_outer_dim<float, unsigned int, std::plus<float> >(floa
+      9.432 ms  void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native:
+      7.515 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_align4>(cutlass_80_tenso
+      5.937 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4>(cutlass_80_tenso
+      4.426 ms  void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std:
+      3.854 ms  void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, 
+      2.967 ms  void cutlass::Kernel2<cutlass_80_simt_sgemm_128x128_8x4_nn_align1>(cutlass_80_simt_sgemm_1
+      2.849 ms  void cutlass::Kernel2<cutlass_80_simt_sgemm_128x64_8x5_nt_align1>(cutlass_80_simt_sgemm_12
+
+== nosynth: GPU ms per step by region: decoder 36.01, synth 0.01, loss 1.66, backward 8.62, optimizer 0.23 | all kernels 46.53
+      7.482 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_align4>(cutlass_80_tenso
+      5.944 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4>(cutlass_80_tenso
+      3.836 ms  void magma_sgemmEx_kernel<float, float, float, true, false, 6, 4, 6, 3, 4>(int, int, int, 
+      2.969 ms  void cutlass::Kernel2<cutlass_80_simt_sgemm_128x128_8x4_nn_align1>(cutlass_80_simt_sgemm_1
+      2.828 ms  void cutlass::Kernel2<cutlass_80_simt_sgemm_128x64_8x5_nt_align1>(cutlass_80_simt_sgemm_12
+      1.720 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_16x5_tn_align4>(cutlass_80_ten
+      1.661 ms  void GRU_elementWise_bp1<float, float, float>(int, int, float*, float*, float*, float*, fl
+      1.511 ms  void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_nt_align4>(cutlass_80_ten
+wrote e2e_breakdown.csv

@@ -146,4 +146,34 @@ for ax, key, lab in [(axes[0], "ms_median", "ms per training step (log scale)"),
 fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=9, bbox_to_anchor=(0.5, -0.04))
 fig.suptitle("Training step (forward + backward), 100 harmonics, 4 s clips; median of 3 runs", fontsize=12)
 fig.savefig("figures/fig_training.png"); plt.close(fig)
+# 7. End-to-end DDSP training step (e2e_results.csv): the rest of the step (no synthesizer) + what the synthesizer adds
+if os.path.exists("e2e_results.csv"):
+    e2e = rows("e2e_results.csv")
+    def e2(v, cfg):
+        r = [r for r in e2e if r["variant"] == v and (r["B"], r["K"], r["secs"], r["sr"]) == cfg]
+        return float(r[0]["ms_step"]) if r and r[0].get("ms_step") else None
+    cfgs = [("16", "100", "4.0", "16000", "16 clips x 4 s, 16 kHz"), ("16", "100", "4.0", "48000", "16 clips x 4 s, 48 kHz"),
+            ("32", "100", "4.0", "48000", "32 clips x 4 s, 48 kHz")]
+    vs = [("eager_default", "DDSP port, eager", "eager"), ("compile_synth", "torch.compile synthesizer", "compile"), ("v2", "fused v2", "v2")]
+    fig, axes = plt.subplots(1, 3, figsize=(14, 3.6), sharex=False, gridspec_kw={"wspace": 0.2})
+    for ax, (B, K, sec, sr, title) in zip(axes, cfgs):
+        cfg = (B, K, sec, sr); floor = e2("nosynth", cfg)
+        xmax = max(x for x in (e2(v, cfg) for v, _, _ in vs) if x) * 1.6
+        for i, (v, name, col) in enumerate(vs[::-1]):
+            t = e2(v, cfg)
+            if t is None:
+                ax.text(floor * 0.02, i, "out of memory (12 GB)", va="center", fontsize=9, color=C["muted"]); continue
+            ax.barh(i, floor, height=0.6, color=C["grid"], edgecolor="white", linewidth=2)
+            ax.barh(i, t - floor, left=floor, height=0.6, color=C[col], edgecolor="white", linewidth=2)
+            ax.text(t + xmax * 0.015, i, f"{t:.1f} ms (synth {100 * (t - floor) / t:.0f}%)", va="center", fontsize=8.5, color=C["ink"])
+        ax.set_yticks(range(len(vs))); ax.set_yticklabels([n for _, n, _ in vs[::-1]] if ax is axes[0] else [])
+        ax.set_xlim(0, xmax); ax.set_ylim(-0.5, len(vs) - 0.5); ax.set_axisbelow(True); ax.set_title(title, fontsize=10, color=C["ink"]); ax.set_xlabel("ms per training step")
+        ax.grid(axis="y", visible=False)
+    from matplotlib.patches import Patch
+    fig.legend([Patch(color=C["grid"])] + [Patch(color=C[c]) for _, _, c in vs],
+               ["rest of the step: decoder + loss + optimizer (measured without a synthesizer)"] + [f"added by: {n}" for _, n, _ in vs],
+               loc="lower center", ncol=4, fontsize=8.5, bbox_to_anchor=(0.5, -0.12))
+    fig.suptitle("End-to-end DDSP training step: grey = rest of the model, colour = what the synthesizer adds (100 harmonics)", fontsize=11)
+    fig.savefig("figures/fig_e2e.png"); plt.close(fig)
+
 print("wrote", sorted(os.listdir("figures")))
