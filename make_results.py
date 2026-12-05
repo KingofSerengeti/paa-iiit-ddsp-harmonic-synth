@@ -406,6 +406,125 @@ Accuracy: TF's default cumsum path on the GPU is much more accurate than the PyT
 torch.cumsum on the GPU (section 18: tf.cumsum on the CPU had the same phase error as torch.cumsum on the GPU). The angular
 path is more accurate in both. TF modes range from 2.57e-04 (eager, angular) to 3.20e-03 rel L2 at this config; v2: {_v2rel}.
 """
+
+# ---- Section 24: end-to-end DDSP training step (e2e_bench.py), 25: real recording (music_demo.py), 26: blind test set
+import os as _os
+_E2EV = ("eager_default", "eager_angular", "compile_synth", "compile_all", "v2", "v2_compile_rest", "nosynth", "nosynth_compile_rest")
+if _os.path.exists("e2e_results.csv"):
+    _e = rows("e2e_results.csv")
+    _cfgs = list(dict.fromkeys((r["B"], r["K"], r["secs"], r["sr"]) for r in _e))
+    _ev = lambda c, v, k: next((r.get(k, "") for r in _e if (r["B"], r["K"], r["secs"], r["sr"]) == c and r["variant"] == v), "")
+    _cell = lambda c, v, k: (_ev(c, v, k) or ("OOM" if _ev(c, v, "status") == "OOM" else "-"))
+    _l1 = ["| (B, K, s, sr) | " + " | ".join(_E2EV) + " |", "|---|" + "---|" * len(_E2EV)]
+    _l2 = ["| (B, K, s, sr) | " + " | ".join(_E2EV) + " |", "|---|" + "---|" * len(_E2EV)]
+    _l3 = ["| (B, K, s, sr) | eager_default | eager_angular | compile_synth | compile_all | v2 | v2_compile_rest | v2 vs compile_synth | v2 vs eager_default | best v2 vs best compile |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
+    for c in _cfgs:
+        lab = f"({c[0]}, {c[1]}, {c[2]}, {c[3]})"
+        _l1.append(f"| {lab} | " + " | ".join(_cell(c, v, "ms_step") for v in _E2EV) + " |")
+        _l2.append(f"| {lab} | " + " | ".join(_cell(c, v, "peak_extra_MB") for v in _E2EV) + " |")
+        def _f(v):
+            x = _ev(c, v, "ms_step"); return float(x) if x else None
+        def _ratio(a, b):
+            return f"{_f(a) / _f(b):.2f}x" if _f(a) and _f(b) else "-"
+        bv = min([x for x in (_f("v2"), _f("v2_compile_rest")) if x] or [0]); bc = min([x for x in (_f("compile_synth"), _f("compile_all")) if x] or [0])
+        _l3.append(f"| {lab} | " + " | ".join(_cell(c, v, "synth_share_pct") for v in _E2EV[:6]) + f" | {_ratio('compile_synth', 'v2')} | "
+                   f"{_ratio('eager_default', 'v2')} | {f'{bc / bv:.2f}x' if bv and bc else '-'} |")
+    _bd = ""
+    if _os.path.exists("e2e_breakdown.csv"):
+        _b = rows("e2e_breakdown.csv")
+        _regs = list(dict.fromkeys(r["region"] for r in _b))
+        _bl = ["| variant | " + " | ".join(_regs) + " |", "|---|" + "---|" * len(_regs)]
+        for v in dict.fromkeys(r["variant"] for r in _b):
+            _bl.append(f"| {v} | " + " | ".join(next(r["gpu_ms_per_step"] for r in _b if r["variant"] == v and r["region"] == g) for g in _regs) + " |")
+        _bd = ("\n### 24.4 Where the step's GPU time goes, base config (`e2e_breakdown.py`, e2e_breakdown.csv, torch.profiler, 10 steps)\n"
+               "GPU ms per step of the kernels launched inside each region. Backward kernels of decoder, synthesizer and loss are all in\n"
+               "`backward`. Kernel list per variant: e2e_breakdown_log.txt.\n" + "\n".join(_bl) + "\n")
+    _sh = lambda vs: [float(r["synth_share_pct"]) for r in _e if r["variant"] in vs and r.get("synth_share_pct")]
+    _oom = [f"({r['B']}, {r['K']}, {r['secs']}, {r['sr']})" for r in _e if r["variant"] == "eager_default" and r["status"] == "OOM"]
+    def _best(c, vs):
+        x = [float(_ev(c, v, "ms_step")) for v in vs if _ev(c, v, "ms_step")]
+        return min(x) if x else None
+    _bvb = [(_best(c, ("compile_synth", "compile_all")) / _best(c, ("v2", "v2_compile_rest"))) for c in _cfgs]
+    _bve = [float(_ev(c, "eager_default", "ms_step")) / _best(c, ("v2", "v2_compile_rest")) for c in _cfgs if _ev(c, "eager_default", "ms_step")]
+    _memeq = all(_ev(c, "v2", "peak_extra_MB") == _ev(c, "nosynth", "peak_extra_MB") for c in _cfgs)
+    _rd = ""
+    if _os.path.exists("e2e_breakdown.csv"):
+        _bget = lambda v, g: float(next(r["gpu_ms_per_step"] for r in _b if r["variant"] == v and r["region"] == g))
+        _rd = (f"\nThe decoder's forward pass takes {_bget('v2', 'decoder'):.1f} of {_bget('v2', 'all_kernels'):.1f} GPU ms in the v2 step "
+               f"({100 * _bget('v2', 'decoder') / _bget('v2', 'all_kernels'):.0f}%); the loss forward {_bget('v2', 'loss'):.1f} ms; the synthesizer forward "
+               f"{_bget('v2', 'synth'):.2f} ms (compile_synth {_bget('compile_synth', 'synth'):.2f} ms, eager_default {_bget('eager_default', 'synth'):.2f} ms).\n")
+    _rd = f"""
+### 24.5 Reading
+- Synthesizer share of the step: v2 {min(_sh(('v2', 'v2_compile_rest'))):.1f}-{max(_sh(('v2', 'v2_compile_rest'))):.1f}%; torch.compile {min(_sh(('compile_synth', 'compile_all'))):.1f}-{max(_sh(('compile_synth', 'compile_all'))):.1f}%
+  (largest at 44.1 / 48 kHz); the eager port {min(_sh(('eager_default',))):.1f}-{max(_sh(('eager_default',))):.1f}% (default path). The eager port runs out of memory at {', '.join(_oom)}.
+- Whole training step, best v2 variant vs best torch.compile variant: {min(_bvb):.2f}x-{max(_bvb):.2f}x faster; vs the eager port (default
+  path): {min(_bve):.2f}x-{max(_bve):.2f}x. With few harmonics (K=20) or batch 1 the gain is within a few percent.
+- Memory: v2 step peak = peak of the step without a synthesizer, checked on every config (all equal: {_memeq}).
+- So with v2 the synthesizer stops mattering; what remains is the model and the loss. The end-to-end gain is therefore bounded by the
+  synthesizer's share under torch.compile, which grows with sample rate and harmonic count.""" + _rd
+    NEW += f"""
+## 24. End-to-end DDSP training step (`e2e_bench.py`, e2e_results.csv, e2e_log.txt, one run)
+DDSP autoencoder decoder (RnnFcDecoder: fc stacks of 3 x 512, GRU 512; 4.27 M parameters at K=100) from f0 and loudness to
+amplitude and harmonic distribution, the harmonic synthesizer, DDSP's multi-scale spectral loss (FFT 2048..64), backward,
+Adam. Only the synthesizer and the compilation scope change between variants (definitions in the script's docstring).
+`nosynth` replaces the synthesizer by a negligible op: the cost of everything else. ms per step = 3 blocks of 30 steps
+(CUDA events, sync at block end), median. Frame rate about 250 Hz (hop 64 / 175 / 192 at 16 / 44.1 / 48 kHz).
+Target: make_controls rendered by v2. Config = (batch, harmonics, seconds, sample rate); DDSP's own setting is 4 s at 16 kHz.
+
+### 24.1 ms per training step
+{chr(10).join(_l1)}
+
+### 24.2 Peak extra memory per step (MB)
+{chr(10).join(_l2)}
+
+### 24.3 Synthesizer share of the step (%) and speedups of the whole step
+synth share = (step - nosynth step) / step; for compile_all and v2_compile_rest the floor is nosynth_compile_rest. Values near
+0 or slightly negative mean the synthesizer's cost is within run-to-run noise of the floor.
+{chr(10).join(_l3)}
+{_bd}{_rd}"""
+if _os.path.exists("demo_results.csv"):
+    _d = rows("demo_results.csv")
+    _dv = lambda n, k, i: next((r["value"] for r in _d if r["name"] == n and r["kind"] == k and r["impl"] == i), "-")
+    _dl = ["| recording | seconds | iters | backend | ms per iter | synth fwd+bwd ms | peak MB | loss first -> last 20 |",
+           "|---|---|---|---|---|---|---|---|"]
+    _ds = ["| recording | render of the v2-learned controls | SNR vs fp64 (dB) |", "|---|---|---|"]
+    for n in dict.fromkeys(r["name"] for r in _d):
+        for b in ("v2", "compile"):
+            _dl.append(f"| {n} | {_dv(n, 'seconds', '')} | {_dv(n, 'iters', '')} | {b} | {_dv(n, 'ms_iter', b)} | {_dv(n, 'synth_ms', b)} | "
+                       f"{_dv(n, 'peak_MB', b)} | {_dv(n, 'first_loss', b)} -> {_dv(n, 'final_loss', b)} |")
+        for i in ("v2", "compile_angular_fp32", "ddsp_default_fp32"):
+            _ds.append(f"| {n} | {i} | {_dv(n, 'render_snr_db', i)} |")
+    NEW += f"""
+## 25. Real recording: analysis by synthesis (`music_demo.py`, demo_results.csv, demo/<name>/)
+violin2 = audiosamples/violin_sample_2.wav (violin melody over a drone, 48 kHz stereo, resampled to 16 kHz mono), run with
+`--fmin 350 --fmax 1200` so pYIN follows the melody, not the drone. Pitch fixed from pYIN; amplitude and harmonic distribution
+per frame learned by Adam on the multi-scale spectral loss, from the same start, once per backend. compile = torch.compile of
+the port's angular path. synth fwd+bwd = the synthesizer alone on the learned controls (CUDA events, median of 20).
+Loss = mean of the last 20 iterations. One run.
+{chr(10).join(_dl)}
+
+{chr(10).join(_ds)}
+Reading: the two backends learn the same controls (same loss curve). The iteration is only {float(_dv('violin2', 'ms_iter', 'compile')) / float(_dv('violin2', 'ms_iter', 'v2')):.2f}x faster with v2 although the
+synthesizer is {float(_dv('violin2', 'synth_ms', 'compile')) / float(_dv('violin2', 'synth_ms', 'v2')):.1f}x faster: the spectral loss dominates at batch 1. Audio: demo/violin2/.
+"""
+if _os.path.exists("demo/blind/KEY_do_not_open_before_listening.csv"):
+    _k = sorted(rows("demo/blind/KEY_do_not_open_before_listening.csv"), key=lambda r: r["id"])
+    _kl = ["| pair | compared | seconds | SNR between the two items (dB) |", "|---|---|---|---|"]
+    _kl += [f"| {r['id']} | {r['description']} | {r['seconds']} | {r['snr_between_items_db']} |" for r in _k]
+    NEW += f"""
+## 26. Blind listening-test set (`make_blind.py`, demo/blind/)
+ABX: per trial A, B and X (X is A or B); RMS-matched to -20 dBFS, 20 ms fades; A/B order and X drawn at random (fixed seed).
+The answer key (which file is which, and X) is in demo/blind/KEY_do_not_open_before_listening.csv and is not reproduced here.
+Objective difference between the two items of each pair (before loudness matching):
+{chr(10).join(_kl)}
+The violin renders were stored by music_demo.py as 16-bit WAV, so B2's 106 dB is the 16-bit quantisation, not v2's error
+(132.2 dB, section 25); the synthetic pairs are computed in fp64 and stored as 32-bit float. C3 is a "less drift" control:
+in the first 2 s the default fp32 path's error is already 19 dB below the signal (the 0 dB crossing is at 6.1 s, section 22).
+A1's low SNR with the same final loss: the spectral loss compares magnitudes only, so the two runs can learn controls whose
+spectra match while their waveforms (phases) differ.
+Listening results: not yet collected.
+"""
 md = md.replace("## 9. Failures, problems and caveats", NEW + "## 9. Failures, problems and caveats")
 md = md.rstrip() + f"""
 9. Eval 3 runs (sections 10-16): v2 with `frame_scan="block"` (the first v2 design, one launch) grows faster than linearly with
@@ -421,6 +540,13 @@ md = md.rstrip() + f"""
 md = md.rstrip() + """
 14. Backward benchmark (section 21.2): a first run before the gpu_ms column was added (log overwritten) showed noisier
     v2 step times. grad_results_bwd1*.csv are three earlier runs made before bwd2 existed (their "v2" rows are bwd1).
+"""
+if _os.path.exists("e2e_results.csv"):
+    md = md.rstrip() + """
+15. End-to-end benchmark (section 24): one run; synthetic targets (make_controls); decoder without DDSP's filtered-noise branch and
+    without the z encoder; models were not trained to convergence (100 steps per variant), so only time and memory are compared.
+    torch.compile's memory at 44.1 kHz (hop 175) is higher than at 48 kHz (hop 192) for the same batch; not investigated.
+16. Blind test (section 26): stimuli built, listening not yet done. Loudness matched by RMS, not a perceptual loudness model.
 """
 open("RESULTS.md", "w").write(md)
 print("wrote RESULTS.md")

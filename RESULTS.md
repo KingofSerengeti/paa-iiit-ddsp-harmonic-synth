@@ -892,6 +892,129 @@ Accuracy: TF's default cumsum path on the GPU is much more accurate than the PyT
 2.75e-03 vs 2.975e-01 at (8,100,64000), baseline_faithful_results.csv), so TF's GPU cumsum accumulates differently from
 torch.cumsum on the GPU (section 18: tf.cumsum on the CPU had the same phase error as torch.cumsum on the GPU). The angular
 path is more accurate in both. TF modes range from 2.57e-04 (eager, angular) to 3.20e-03 rel L2 at this config; v2: 2.661e-07.
+
+## 24. End-to-end DDSP training step (`e2e_bench.py`, e2e_results.csv, e2e_log.txt, one run)
+DDSP autoencoder decoder (RnnFcDecoder: fc stacks of 3 x 512, GRU 512; 4.27 M parameters at K=100) from f0 and loudness to
+amplitude and harmonic distribution, the harmonic synthesizer, DDSP's multi-scale spectral loss (FFT 2048..64), backward,
+Adam. Only the synthesizer and the compilation scope change between variants (definitions in the script's docstring).
+`nosynth` replaces the synthesizer by a negligible op: the cost of everything else. ms per step = 3 blocks of 30 steps
+(CUDA events, sync at block end), median. Frame rate about 250 Hz (hop 64 / 175 / 192 at 16 / 44.1 / 48 kHz).
+Target: make_controls rendered by v2. Config = (batch, harmonics, seconds, sample rate); DDSP's own setting is 4 s at 16 kHz.
+
+### 24.1 ms per training step
+| (B, K, s, sr) | eager_default | eager_angular | compile_synth | compile_all | v2 | v2_compile_rest | nosynth | nosynth_compile_rest |
+|---|---|---|---|---|---|---|---|---|
+| (16, 100, 4.0, 16000) | 92.537 | 78.094 | 51.322 | 49.209 | 45.892 | 44.199 | 45.506 | 43.84 |
+| (16, 100, 4.0, 44100) | 194.53 | 160.17 | 83.332 | 80.325 | 65.553 | 62.171 | 63.82 | 60.488 |
+| (16, 100, 4.0, 48000) | 208.902 | 165.548 | 83.026 | 79.91 | 68.493 | 64.64 | 66.538 | 62.734 |
+| (16, 100, 1.0, 16000) | 23.126 | 19.529 | 12.923 | 12.133 | 11.431 | 10.764 | 11.335 | 10.673 |
+| (16, 100, 2.0, 16000) | 45.173 | 37.993 | 25.005 | 23.575 | 21.947 | 20.873 | 21.636 | 20.589 |
+| (16, 100, 8.0, 16000) | 190.663 | 161.829 | 107.788 | 104.291 | 97.133 | 94.246 | 96.331 | 93.336 |
+| (16, 100, 16.0, 16000) | OOM | OOM | 221.542 | 212.608 | 200.901 | 192.045 | 199.143 | 190.45 |
+| (16, 20, 4.0, 16000) | 69.694 | 52.115 | 46.733 | 44.779 | 45.692 | 43.916 | 45.382 | 43.627 |
+| (16, 60, 4.0, 16000) | 81.547 | 65.178 | 49.313 | 47.178 | 45.869 | 44.112 | 45.536 | 43.753 |
+| (1, 100, 4.0, 16000) | 28.726 | 16.332 | 15.124 | 14.609 | 14.854 | 14.296 | 14.815 | 14.264 |
+| (4, 100, 4.0, 16000) | 48.687 | 30.744 | 24.127 | 23.396 | 22.779 | 22.065 | 22.654 | 21.94 |
+| (32, 100, 4.0, 16000) | 155.1 | 144.748 | 91.132 | 87.679 | 80.437 | 77.563 | 79.605 | 76.705 |
+| (32, 100, 4.0, 48000) | OOM | OOM | 155.805 | 144.375 | 126.62 | 115.203 | 122.858 | 111.478 |
+| (4, 100, 16.0, 48000) | 426.464 | 211.297 | 128.927 | 124.644 | 114.24 | 110.122 | 112.335 | 108.221 |
+
+### 24.2 Peak extra memory per step (MB)
+| (B, K, s, sr) | eager_default | eager_angular | compile_synth | compile_all | v2 | v2_compile_rest | nosynth | nosynth_compile_rest |
+|---|---|---|---|---|---|---|---|---|
+| (16, 100, 4.0, 16000) | 3965.4 | 3959.9 | 1882.4 | 1509.4 | 1495.1 | 1116.5 | 1495.1 | 1117.3 |
+| (16, 100, 4.0, 44100) | 8949.1 | 10031.3 | 5431.1 | 5239.2 | 2166.3 | 1469.0 | 2166.3 | 1468.9 |
+| (16, 100, 4.0, 48000) | 9631.8 | 9631.8 | 3420.9 | 2680.6 | 2250.8 | 1507.4 | 2250.8 | 1507.4 |
+| (16, 100, 1.0, 16000) | 977.3 | 977.3 | 456.6 | 364.5 | 361.0 | 271.3 | 361.0 | 271.3 |
+| (16, 100, 2.0, 16000) | 1974.3 | 1974.3 | 932.2 | 745.2 | 738.4 | 549.8 | 738.4 | 549.7 |
+| (16, 100, 8.0, 16000) | 7927.8 | 7927.8 | 3765.9 | 3027.9 | 2991.9 | 2244.1 | 2991.9 | 2243.7 |
+| (16, 100, 16.0, 16000) | OOM | OOM | 7556.5 | 6073.7 | 5994.6 | 4509.4 | 5994.6 | 4508.4 |
+| (16, 20, 4.0, 16000) | 1665.1 | 1665.1 | 1554.4 | 1191.8 | 1475.9 | 1099.6 | 1475.9 | 1099.6 |
+| (16, 60, 4.0, 16000) | 2811.7 | 2811.7 | 1716.3 | 1343.5 | 1485.7 | 1107.3 | 1485.7 | 1107.3 |
+| (1, 100, 4.0, 16000) | 232.0 | 232.0 | 102.3 | 78.9 | 85.7 | 73.6 | 85.7 | 73.6 |
+| (4, 100, 4.0, 16000) | 977.3 | 977.3 | 458.1 | 363.8 | 360.7 | 271.1 | 360.7 | 271.1 |
+| (32, 100, 4.0, 16000) | 7927.8 | 7927.8 | 3775.3 | 3028.1 | 2991.8 | 2244.4 | 2991.8 | 2245.6 |
+| (32, 100, 4.0, 48000) | OOM | OOM | 6842.6 | 5371.9 | 4494.6 | 3026.5 | 4494.6 | 3026.5 |
+| (4, 100, 16.0, 48000) | 9631.8 | 9631.8 | 3418.7 | 2680.0 | 2245.5 | 1507.0 | 2245.5 | 1507.0 |
+
+### 24.3 Synthesizer share of the step (%) and speedups of the whole step
+synth share = (step - nosynth step) / step; for compile_all and v2_compile_rest the floor is nosynth_compile_rest. Values near
+0 or slightly negative mean the synthesizer's cost is within run-to-run noise of the floor.
+| (B, K, s, sr) | eager_default | eager_angular | compile_synth | compile_all | v2 | v2_compile_rest | v2 vs compile_synth | v2 vs eager_default | best v2 vs best compile |
+|---|---|---|---|---|---|---|---|---|---|
+| (16, 100, 4.0, 16000) | 50.8 | 41.7 | 11.3 | 10.9 | 0.8 | 0.8 | 1.12x | 2.02x | 1.11x |
+| (16, 100, 4.0, 44100) | 67.2 | 60.2 | 23.4 | 24.7 | 2.6 | 2.7 | 1.27x | 2.97x | 1.29x |
+| (16, 100, 4.0, 48000) | 68.1 | 59.8 | 19.9 | 21.5 | 2.9 | 2.9 | 1.21x | 3.05x | 1.24x |
+| (16, 100, 1.0, 16000) | 51.0 | 42.0 | 12.3 | 12.0 | 0.8 | 0.8 | 1.13x | 2.02x | 1.13x |
+| (16, 100, 2.0, 16000) | 52.1 | 43.1 | 13.5 | 12.7 | 1.4 | 1.4 | 1.14x | 2.06x | 1.13x |
+| (16, 100, 8.0, 16000) | 49.5 | 40.5 | 10.6 | 10.5 | 0.8 | 1.0 | 1.11x | 1.96x | 1.11x |
+| (16, 100, 16.0, 16000) | OOM | OOM | 10.1 | 10.4 | 0.9 | 0.8 | 1.10x | - | 1.11x |
+| (16, 20, 4.0, 16000) | 34.9 | 12.9 | 2.9 | 2.6 | 0.7 | 0.7 | 1.02x | 1.53x | 1.02x |
+| (16, 60, 4.0, 16000) | 44.2 | 30.1 | 7.7 | 7.3 | 0.7 | 0.8 | 1.08x | 1.78x | 1.07x |
+| (1, 100, 4.0, 16000) | 48.4 | 9.3 | 2.0 | 2.4 | 0.3 | 0.2 | 1.02x | 1.93x | 1.02x |
+| (4, 100, 4.0, 16000) | 53.5 | 26.3 | 6.1 | 6.2 | 0.5 | 0.6 | 1.06x | 2.14x | 1.06x |
+| (32, 100, 4.0, 16000) | 48.7 | 45.0 | 12.6 | 12.5 | 1.0 | 1.1 | 1.13x | 1.93x | 1.13x |
+| (32, 100, 4.0, 48000) | OOM | OOM | 21.1 | 22.8 | 3.0 | 3.2 | 1.23x | - | 1.25x |
+| (4, 100, 16.0, 48000) | 73.7 | 46.8 | 12.9 | 13.2 | 1.7 | 1.7 | 1.13x | 3.73x | 1.13x |
+
+### 24.4 Where the step's GPU time goes, base config (`e2e_breakdown.py`, e2e_breakdown.csv, torch.profiler, 10 steps)
+GPU ms per step of the kernels launched inside each region. Backward kernels of decoder, synthesizer and loss are all in
+`backward`. Kernel list per variant: e2e_breakdown_log.txt.
+| variant | decoder | synth | loss | backward | optimizer | all_kernels |
+|---|---|---|---|---|---|---|
+| v2 | 36.181 | 0.137 | 1.676 | 8.729 | 0.231 | 46.955 |
+| compile_synth | 36.025 | 4.055 | 1.693 | 10.319 | 0.232 | 52.325 |
+| eager_default | 35.941 | 40.333 | 1.725 | 15.39 | 0.231 | 93.619 |
+| nosynth | 36.01 | 0.006 | 1.655 | 8.624 | 0.235 | 46.529 |
+
+### 24.5 Reading
+- Synthesizer share of the step: v2 0.2-3.2%; torch.compile 2.0-24.7%
+  (largest at 44.1 / 48 kHz); the eager port 34.9-73.7% (default path). The eager port runs out of memory at (16, 100, 16.0, 16000), (32, 100, 4.0, 48000).
+- Whole training step, best v2 variant vs best torch.compile variant: 1.02x-1.29x faster; vs the eager port (default
+  path): 1.59x-3.87x. With few harmonics (K=20) or batch 1 the gain is within a few percent.
+- Memory: v2 step peak = peak of the step without a synthesizer, checked on every config (all equal: True).
+- So with v2 the synthesizer stops mattering; what remains is the model and the loss. The end-to-end gain is therefore bounded by the
+  synthesizer's share under torch.compile, which grows with sample rate and harmonic count.
+The decoder's forward pass takes 36.2 of 47.0 GPU ms in the v2 step (77%); the loss forward 1.7 ms; the synthesizer forward 0.14 ms (compile_synth 4.05 ms, eager_default 40.33 ms).
+
+## 25. Real recording: analysis by synthesis (`music_demo.py`, demo_results.csv, demo/<name>/)
+violin2 = audiosamples/violin_sample_2.wav (violin melody over a drone, 48 kHz stereo, resampled to 16 kHz mono), run with
+`--fmin 350 --fmax 1200` so pYIN follows the melody, not the drone. Pitch fixed from pYIN; amplitude and harmonic distribution
+per frame learned by Adam on the multi-scale spectral loss, from the same start, once per backend. compile = torch.compile of
+the port's angular path. synth fwd+bwd = the synthesizer alone on the learned controls (CUDA events, median of 20).
+Loss = mean of the last 20 iterations. One run.
+| recording | seconds | iters | backend | ms per iter | synth fwd+bwd ms | peak MB | loss first -> last 20 |
+|---|---|---|---|---|---|---|---|
+| violin2 | 11.53 | 1500 | v2 | 2.1974 | 0.1304 | 73.8198 | 29.7166 -> 8.9595 |
+| violin2 | 11.53 | 1500 | compile | 2.49 | 1.0843 | 191.4561 | 29.7145 -> 8.9528 |
+
+| recording | render of the v2-learned controls | SNR vs fp64 (dB) |
+|---|---|---|
+| violin2 | v2 | 132.2 |
+| violin2 | compile_angular_fp32 | 25.7 |
+| violin2 | ddsp_default_fp32 | -2.8 |
+Reading: the two backends learn the same controls (same loss curve). The iteration is only 1.13x faster with v2 although the
+synthesizer is 8.3x faster: the spectral loss dominates at batch 1. Audio: demo/violin2/.
+
+## 26. Blind listening-test set (`make_blind.py`, demo/blind/)
+ABX: per trial A, B and X (X is A or B); RMS-matched to -20 dBFS, 20 ms fades; A/B order and X drawn at random (fixed seed).
+The answer key (which file is which, and X) is in demo/blind/KEY_do_not_open_before_listening.csv and is not reproduced here.
+Objective difference between the two items of each pair (before loudness matching):
+| pair | compared | seconds | SNR between the two items (dB) |
+|---|---|---|---|
+| A1 | violin2: v2-trained vs compile-trained resynthesis | 11.53 | 6.8 |
+| B1 | violin2: fp64 reference vs DDSP default fp32 render | 11.53 | -2.8 |
+| B2 | violin2: fp64 reference vs v2 render | 11.53 | 106.1 |
+| C1 | synthetic 40 s, last 6 s: fp64 vs DDSP default fp32 | 6.0 | -3.4 |
+| C2 | synthetic 40 s, last 6 s: fp64 vs v2 | 6.0 | 131.4 |
+| C3 | synthetic 40 s, first 2 s: fp64 vs DDSP default fp32 (less drift) | 2.0 | 19.0 |
+| P1 | violin2: original recording vs v2 resynthesis (positive control) | 11.53 | -3.5 |
+The violin renders were stored by music_demo.py as 16-bit WAV, so B2's 106 dB is the 16-bit quantisation, not v2's error
+(132.2 dB, section 25); the synthetic pairs are computed in fp64 and stored as 32-bit float. C3 is a "less drift" control:
+in the first 2 s the default fp32 path's error is already 19 dB below the signal (the 0 dB crossing is at 6.1 s, section 22).
+A1's low SNR with the same final loss: the spectral loss compares magnitudes only, so the two runs can learn controls whose
+spectra match while their waveforms (phases) differ.
+Listening results: not yet collected.
 ## 9. Failures, problems and caveats
 1. First build failed: `nvcc fatal : Unsupported gpu architecture 'compute_120'` (system nvcc 12.0). Worked around with compute_90 PTX
    + driver JIT (no software installed). Native sm_120 build not tested.
@@ -918,3 +1041,7 @@ path is more accurate in both. TF modes range from 2.57e-04 (eager, angular) to 
 13. Native sm_120 build: section 19. Nsight Compute: section 20.
 14. Backward benchmark (section 21.2): a first run before the gpu_ms column was added (log overwritten) showed noisier
     v2 step times. grad_results_bwd1*.csv are three earlier runs made before bwd2 existed (their "v2" rows are bwd1).
+15. End-to-end benchmark (section 24): one run; synthetic targets (make_controls); decoder without DDSP's filtered-noise branch and
+    without the z encoder; models were not trained to convergence (100 steps per variant), so only time and memory are compared.
+    torch.compile's memory at 44.1 kHz (hop 175) is higher than at 48 kHz (hop 192) for the same batch; not investigated.
+16. Blind test (section 26): stimuli built, listening not yet done. Loudness matched by RMS, not a perceptual loudness model.
