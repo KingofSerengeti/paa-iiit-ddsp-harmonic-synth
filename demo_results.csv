@@ -1,0 +1,16 @@
+name,kind,impl,value
+violin2,render_snr_db,ddsp_default_fp32,-2.8
+violin2,render_snr_db,compile_angular_fp32,25.7
+violin2,render_snr_db,v2,132.2
+violin2,ms_iter,v2,2.1974
+violin2,synth_ms,v2,0.1304
+violin2,peak_MB,v2,73.8198
+violin2,first_loss,v2,29.7166
+violin2,final_loss,v2,8.9595
+violin2,ms_iter,compile,2.49
+violin2,synth_ms,compile,1.0843
+violin2,peak_MB,compile,191.4561
+violin2,first_loss,compile,29.7145
+violin2,final_loss,compile,8.9528
+violin2,seconds,,11.53
+violin2,iters,,1500

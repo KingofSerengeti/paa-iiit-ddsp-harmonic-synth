@@ -10,7 +10,8 @@
 5. Writes to demo/<name>/: original.wav, resynth_<backend>.wav, and for the listening test the learned controls rendered by
    the fp64 reference, by DDSP's default fp32 path and by v2, plus their differences from the fp64 render (amplified 1000x,
    gain stated in the file name); spectrograms.png; demo_results.csv rows.
-Run:  python music_demo.py <audio file> [--name NAME] [--iters 1000] [--max_s 30] [--k 100]"""
+Run:  python music_demo.py <audio file> [--name NAME] [--iters 1500] [--max_s 30] [--k 100] [--fmin 50] [--fmax 2000]
+(--fmin/--fmax restrict the pitch search, e.g. to follow a melody above a drone.)"""
 import argparse, csv, math, os, sys, time
 import numpy as np
 import torch
@@ -51,8 +52,8 @@ def load(path, max_s):
     return y / (np.abs(y).max() + 1e-9) * 0.9
 
 
-def pitch(y, F):
-    f0, voiced, _ = librosa.pyin(y, fmin=50.0, fmax=2000.0, sr=SR, frame_length=2048, hop_length=HOP)
+def pitch(y, F, fmin=50.0, fmax=2000.0):
+    f0, voiced, _ = librosa.pyin(y, fmin=fmin, fmax=fmax, sr=SR, frame_length=2048, hop_length=HOP)
     f0 = f0[:F]; voiced = voiced[:F]
     idx = np.where(np.isfinite(f0))[0]
     if len(idx) == 0:
@@ -114,12 +115,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("audio"); ap.add_argument("--name"); ap.add_argument("--iters", type=int, default=1500)
     ap.add_argument("--max_s", type=float, default=30.0); ap.add_argument("--k", type=int, default=100)
+    ap.add_argument("--fmin", type=float, default=50.0); ap.add_argument("--fmax", type=float, default=2000.0)
     a = ap.parse_args()
     name = a.name or os.path.splitext(os.path.basename(a.audio))[0]
     out = os.path.join("demo", name); os.makedirs(out, exist_ok=True)
     print("GPU:", torch.cuda.get_device_name(0), "| torch", torch.__version__, "| input", a.audio)
     y = load(a.audio, a.max_s); T = len(y); F = T // HOP
-    f0_np, voiced = pitch(y, F)
+    f0_np, voiced = pitch(y, F, a.fmin, a.fmax)
     print(f"{T / SR:.2f} s, {F} frames, voiced frames {voiced.mean() * 100:.1f}%, median f0 {np.median(f0_np[voiced[:F]] if voiced.any() else f0_np):.1f} Hz")
     sf.write(os.path.join(out, "original.wav"), y, SR)
     target = torch.from_numpy(y).cuda()
