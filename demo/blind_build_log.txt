@@ -1,0 +1,8 @@
+trial01 B2 11.5 s SNR 106.1 dB
+trial02 B1 11.5 s SNR -2.8 dB
+trial03 C2 6.0 s SNR 131.4 dB
+trial04 P1 11.5 s SNR -3.5 dB
+trial05 C1 6.0 s SNR -3.4 dB
+trial06 C3 2.0 s SNR 19.0 dB
+trial07 A1 11.5 s SNR 6.8 dB
+wrote demo/blind

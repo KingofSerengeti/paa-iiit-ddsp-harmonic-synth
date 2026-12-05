@@ -1,0 +1,8 @@
+trial,seconds,your_answer_X_is_A_or_B,confidence_1to3
+trial01,11.53,A,3
+trial02,11.53,A,1
+trial03,6,B,2
+trial04,11.53,A,1
+trial05,6,B,2
+trial06,2,B,3
+trial07,11.53,A,3
